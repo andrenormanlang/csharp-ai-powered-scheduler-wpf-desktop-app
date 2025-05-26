@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36109.1 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SharpScheduler", "SharpScheduler\SharpScheduler.csproj", "{F4D975D5-49EB-4F2C-B325-895F9E589737}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F4D975D5-49EB-4F2C-B325-895F9E589737}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F4D975D5-49EB-4F2C-B325-895F9E589737}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F4D975D5-49EB-4F2C-B325-895F9E589737}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F4D975D5-49EB-4F2C-B325-895F9E589737}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {2DEB4C13-9891-4A6D-ACDF-973C285FE5EF}
+	EndGlobalSection
+EndGlobal
