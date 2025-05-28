@@ -239,9 +239,18 @@ namespace SharpScheduler
 
                 AllTasks = new ObservableCollection<LearningTask>(data.Tasks);
 
-                // Start with empty suggestions list - don't auto-load from data file
-                // Users can manually load suggestions via the suggestion management tab
-                AllSuggestions = new ObservableCollection<Suggestion>();
+                // Only load suggestions if user has explicitly opened a file
+                // For default app data (startup), start with empty suggestions list
+                if (!string.IsNullOrEmpty(_currentFile))
+                {
+                    // User opened a specific file - load suggestions from it
+                    AllSuggestions = new ObservableCollection<Suggestion>(data.Suggestions);
+                }
+                else
+                {
+                    // App startup with default data - start empty
+                    AllSuggestions = new ObservableCollection<Suggestion>();
+                }
             }
             catch (DataServiceException ex)
             {
