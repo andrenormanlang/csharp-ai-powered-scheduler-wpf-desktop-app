@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
 using SharpScheduler.Models;
@@ -17,6 +18,7 @@ namespace SharpScheduler
         private readonly DataService _dataService;
         private DateTime _currentWeekStart;
         private ObservableCollection<LearningTask> _allTasks;
+        private ObservableCollection<LearningTask> _suggestedTasks;
         private LearningTask? _selectedTask;
         private User _currentUser;
         private string _currentFile = string.Empty;
@@ -28,8 +30,10 @@ namespace SharpScheduler
             _dataService = new DataService();
             _currentWeekStart = GetStartOfWeek(DateTime.Today);
             _allTasks = new ObservableCollection<LearningTask>();
+            _suggestedTasks = new ObservableCollection<LearningTask>();
             _currentUser = new User();
             LoadData();
+            RefreshSuggestions();
         }
 
         // Day Headers
@@ -51,7 +55,7 @@ namespace SharpScheduler
         public ObservableCollection<LearningTask> SundayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(6)));
 
         public string CurrentWeekDisplay => $"{_currentWeekStart:MMMM dd} - {_currentWeekStart.AddDays(6):MMMM dd, yyyy}";
-
+        
         public ObservableCollection<LearningTask> AllTasks
         {
             get => _allTasks;
@@ -61,6 +65,17 @@ namespace SharpScheduler
                 OnPropertyChanged(nameof(AllTasks));
                 UpdateAllDayProperties();
                 UpdateStatistics();
+                RefreshSuggestions(); // Update suggestions when tasks change
+            }
+        }
+
+        public ObservableCollection<LearningTask> SuggestedTasks
+        {
+            get => _suggestedTasks;
+            set
+            {
+                _suggestedTasks = value;
+                OnPropertyChanged(nameof(SuggestedTasks));
             }
         }
 
@@ -157,14 +172,15 @@ namespace SharpScheduler
             {
                 MessageBox.Show($"Error saving data: {ex.Message}", "Error", 
                     MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
+            }        }
+        
         private DateTime GetStartOfWeek(DateTime date)
         {
             int diff = (7 + (date.DayOfWeek - DayOfWeek.Monday)) % 7;
             return date.AddDays(-1 * diff).Date;
-        }        private void PreviousWeek_Click(object sender, RoutedEventArgs e)
+        }
+        
+        private void PreviousWeek_Click(object sender, RoutedEventArgs e)
         {
             _currentWeekStart = _currentWeekStart.AddDays(-7);
             UpdateAllDayProperties();
@@ -339,21 +355,53 @@ namespace SharpScheduler
         private void SaveTask_Click(object sender, RoutedEventArgs e)
         {
             UpdateAllDayProperties();
-            SaveData();
-        }
-
+            SaveData();        }
+        
         private void SaveProfile_Click(object sender, RoutedEventArgs e)
         {
             SaveData();
             MessageBox.Show("Profile saved successfully!", "Success", 
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
-
+        
         public event PropertyChangedEventHandler? PropertyChanged;
 
         protected virtual void OnPropertyChanged(string propertyName)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        private void RefreshSuggestions()
+        {
+            var suggestions = SuggestionService.GetSuggestions(AllTasks.ToList());
+            SuggestedTasks = new ObservableCollection<LearningTask>(suggestions);
+        }
+
+        private void RefreshSuggestions_Click(object sender, RoutedEventArgs e)
+        {
+            RefreshSuggestions();
+        }
+
+        private void AddSuggestedTask_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is LearningTask suggestedTask)
+            {
+                // Create a new task based on the suggestion with today's date
+                var newTask = new LearningTask(
+                    suggestedTask.Title,
+                    suggestedTask.Description,
+                    DateTime.Today,
+                    suggestedTask.Level
+                );
+
+                var detailsWindow = new TaskDetailsWindow(newTask);
+                if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
+                {
+                    AllTasks.Add(newTask);
+                    SaveData();
+                    RefreshSuggestions(); // Refresh suggestions after adding
+                }
+            }
         }
     }
 }

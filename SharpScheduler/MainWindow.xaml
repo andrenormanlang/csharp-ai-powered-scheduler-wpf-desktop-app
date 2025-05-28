@@ -523,7 +523,78 @@
                         <Button Click="LoadAdvancedSample_Click" Content="Load Advanced Course Sample" />
                         <Button Click="LoadSampleData_Click" Content="Load Custom Sample File" />
                     </StackPanel>
-                </StackPanel>
+                </StackPanel>            </TabItem>
+            
+            <TabItem Header="Suggestions">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!--  Suggestions Header  -->
+                    <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                        <TextBlock
+                            FontSize="18"
+                            FontWeight="SemiBold"
+                            Text="Advanced Topic Suggestions" />
+                        <TextBlock
+                            Margin="0,5,0,0"
+                            Text="Based on your completed tasks, here are recommended advanced topics to study next:" />
+                    </StackPanel>
+
+                    <!--  Suggestions List  -->
+                    <ListBox Grid.Row="1" ItemsSource="{Binding SuggestedTasks}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    Margin="5"
+                                    Padding="15"
+                                    Background="#f8f9fa"
+                                    BorderBrush="#dee2e6"
+                                    BorderThickness="1"
+                                    CornerRadius="5">
+                                    <StackPanel>
+                                        <TextBlock
+                                            FontWeight="SemiBold"
+                                            FontSize="14"
+                                            Text="{Binding Title}" />
+                                        <TextBlock
+                                            Margin="0,5,0,10"
+                                            Text="{Binding Description}"
+                                            TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock
+                                                FontSize="12"
+                                                Text="Level: " />
+                                            <TextBlock
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Text="{Binding Level}" />
+                                            <Button
+                                                Margin="20,0,0,0"
+                                                Padding="10,3"
+                                                Background="#28a745"
+                                                Content="Add to Schedule"
+                                                Click="AddSuggestedTask_Click"
+                                                Tag="{Binding}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!--  Refresh Suggestions  -->
+                    <StackPanel Grid.Row="2" Margin="0,20,0,0" Orientation="Horizontal">
+                        <Button Click="RefreshSuggestions_Click" Content="Refresh Suggestions" />
+                        <TextBlock
+                            Margin="15,0,0,0"
+                            VerticalAlignment="Center"
+                            Text="{Binding SuggestedTasks.Count, StringFormat='Showing {0} suggestions'}" />
+                    </StackPanel>
+                </Grid>
             </TabItem>
         </TabControl>
     </DockPanel>
