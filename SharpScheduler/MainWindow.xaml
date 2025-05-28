@@ -417,27 +417,87 @@
                             Margin="0,10"
                             Value="{Binding CompletionPercentage, Mode=OneWay}" />
                         <TextBlock HorizontalAlignment="Center" Text="{Binding CompletionPercentage, Mode=OneWay, StringFormat={}{0:F1}% Complete}" />
-                    </StackPanel>
+                    </StackPanel>                    <!--  Enhanced Progress Visualization  -->
+                    <ScrollViewer Grid.Row="1" Margin="0,20">
+                        <StackPanel>
+                            <!-- Weekly Progress Section -->
+                            <Border Margin="0,0,0,15" Padding="15" Background="#f8f9fa" BorderBrush="#dee2e6" BorderThickness="1" CornerRadius="5">
+                                <StackPanel>
+                                    <TextBlock Text="Weekly Progress" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding WeeklyProgressText}" FontSize="14"/>
+                                            <ProgressBar Height="15" Margin="0,5" Value="{Binding WeeklyProgressPercentage, Mode=OneWay}" Maximum="100" Background="#e9ecef"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding WeeklyGoalStatus}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
-                    <!--  Placeholder for Charts  -->
-                    <Border
-                        Grid.Row="1"
-                        Margin="0,20"
-                        BorderBrush="#ccc"
-                        BorderThickness="1">
-                        <TextBlock
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Text="Progress Visualization Charts Will Appear Here" />
-                    </Border>
+                            <!-- Task Distribution Chart -->
+                            <Border Margin="0,0,0,15" Padding="15" Background="#f8f9fa" BorderBrush="#dee2e6" BorderThickness="1" CornerRadius="5">
+                                <StackPanel>
+                                    <TextBlock Text="Task Distribution by Level" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                    <StackPanel Name="TaskDistributionChart">
+                                        <!-- This will be populated dynamically with progress bars -->
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
 
-                    <!--  Statistics  -->
+                            <!-- Recent Activity -->
+                            <Border Margin="0,0,0,15" Padding="15" Background="#f8f9fa" BorderBrush="#dee2e6" BorderThickness="1" CornerRadius="5">
+                                <StackPanel>
+                                    <TextBlock Text="Recent Achievements" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                    <ItemsControl ItemsSource="{Binding RecentAchievements}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Margin="0,2" Padding="8" Background="#e7f3ff" BorderBrush="#b3d9ff" BorderThickness="1" CornerRadius="3">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="✅" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                        <TextBlock Text="{Binding}" FontSize="13" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Learning Streak -->
+                            <Border Margin="0,0,0,15" Padding="15" Background="#f8f9fa" BorderBrush="#dee2e6" BorderThickness="1" CornerRadius="5">
+                                <StackPanel>
+                                    <TextBlock Text="Learning Streak" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="🔥" FontSize="24" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding CurrentStreak}" FontSize="20" FontWeight="Bold"/>
+                                            <TextBlock Text="days in a row" FontSize="12" Foreground="#6c757d"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>                    <!--  Enhanced Statistics with Tuple-based Data -->
                     <StackPanel Grid.Row="2">
-                        <TextBlock
-                            Margin="0,0,0,10"
-                            FontSize="16"
-                            FontWeight="SemiBold"
-                            Text="Statistics" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock
+                                FontSize="16"
+                                FontWeight="SemiBold"
+                                Text="Statistics" 
+                                VerticalAlignment="Center"/>
+                            <Button Content="🔍 Analyze with Modern C#" 
+                                    Click="AnalyzeWithModernFeatures_Click" 
+                                    Margin="15,0,0,0" 
+                                    Padding="10,5" 
+                                    Background="#17a2b8" 
+                                    Foreground="White" 
+                                    BorderThickness="0" 
+                                    ToolTip="Demonstrates tuples and custom delegates"/>
+                        </StackPanel>
                         <WrapPanel>
                             <Border
                                 Margin="5"

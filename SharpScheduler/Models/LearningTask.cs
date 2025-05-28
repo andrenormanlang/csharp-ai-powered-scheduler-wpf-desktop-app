@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace SharpScheduler.Models
 {
-    public record LearningTask : INotifyPropertyChanged
+    public record LearningTask : ISchedulable, INotifyPropertyChanged
     {
         private string title = string.Empty;
         private string description = string.Empty;
@@ -75,6 +75,36 @@ namespace SharpScheduler.Models
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
+
+        // ISchedulable implementation with unique ID
+        public string Id { get; init; } = Guid.NewGuid().ToString();
+
+        /// <summary>
+        /// Schedule the task for a specific date
+        /// </summary>
+        /// <param name="date">The date to schedule the task</param>
+        public void Schedule(DateTime date)
+        {
+            ScheduledDate = date;
+        }
+
+        /// <summary>
+        /// Mark the task as completed
+        /// </summary>
+        public void MarkCompleted()
+        {
+            IsCompleted = true;
+        }
+
+        /// <summary>
+        /// Get a summary tuple of the task's key information
+        /// Demonstrates tuple return type usage
+        /// </summary>
+        /// <returns>A tuple containing title, scheduled date, and completion status</returns>
+        public (string title, DateTime date, bool completed) GetSummary()
+        {
+            return (Title, ScheduledDate, IsCompleted);
+        }
     }
 
     public enum TopicLevel

@@ -10,6 +10,7 @@ using Microsoft.Win32;
 using SharpScheduler.Models;
 using SharpScheduler.Services;
 using SharpScheduler.Views;
+using SharpScheduler.Delegates;
 
 namespace SharpScheduler
 {
@@ -41,6 +42,7 @@ namespace SharpScheduler
             _allTasks = new ObservableCollection<LearningTask>();
             _suggestedTasks = new ObservableCollection<LearningTask>();
             _currentUser = new User();
+            InitializeCustomDelegates(); // Initialize custom delegates for modern C# features
             LoadData();
             _ = RefreshSuggestionsAsync();
         }
@@ -114,6 +116,74 @@ namespace SharpScheduler
 
         public int CompletedTasksCount => AllTasks.Count(t => t.IsCompleted);
         public int PendingTasksCount => AllTasks.Count(t => !t.IsCompleted);
+
+        // Enhanced Progress Properties using tuples
+        public string WeeklyProgressText
+        {
+            get
+            {
+                var (completed, total, percentage, _) = GetWeeklyProgress();
+                return $"{completed} of {CurrentUser.WeeklyGoal} weekly goal completed ({percentage:F1}%)";
+            }
+        }
+
+        public double WeeklyProgressPercentage
+        {
+            get
+            {
+                var (completed, _, percentage, _) = GetWeeklyProgress();
+                return percentage;
+            }
+        }
+
+        public string WeeklyGoalStatus
+        {
+            get
+            {
+                var (_, _, _, goalAchieved) = GetWeeklyProgress();
+                return goalAchieved ? "🎯 Goal Achieved!" : "📈 Keep Going!";
+            }
+        }
+
+        public ObservableCollection<string> RecentAchievements
+        {
+            get
+            {
+                var recentCompleted = AllTasks
+                    .Where(t => t.IsCompleted && t.ScheduledDate >= DateTime.Now.AddDays(-7))
+                    .OrderByDescending(t => t.ScheduledDate)
+                    .Take(5)
+                    .Select(t => $"Completed '{t.Title}' on {t.ScheduledDate:MMM dd}")
+                    .ToList();
+
+                return new ObservableCollection<string>(recentCompleted.Any() ? recentCompleted : new[] { "No recent achievements - start completing tasks!" });
+            }
+        }
+
+        public int CurrentStreak
+        {
+            get
+            {
+                var completedTasks = AllTasks
+                    .Where(t => t.IsCompleted)
+                    .OrderByDescending(t => t.ScheduledDate)
+                    .ToList();
+
+                if (!completedTasks.Any()) return 0;
+
+                var streak = 0;
+                var currentDate = DateTime.Today;
+
+                // Check for consecutive days with completed tasks
+                while (completedTasks.Any(t => t.ScheduledDate.Date == currentDate))
+                {
+                    streak++;
+                    currentDate = currentDate.AddDays(-1);
+                }
+
+                return streak;
+            }
+        }
 
         // Suggestion Management Properties
         public ObservableCollection<Suggestion> AllSuggestions
@@ -201,6 +271,12 @@ namespace SharpScheduler
             OnPropertyChanged(nameof(CompletionPercentage));
             OnPropertyChanged(nameof(CompletedTasksCount));
             OnPropertyChanged(nameof(PendingTasksCount));
+            OnPropertyChanged(nameof(WeeklyProgressText));
+            OnPropertyChanged(nameof(WeeklyProgressPercentage));
+            OnPropertyChanged(nameof(WeeklyGoalStatus));
+            OnPropertyChanged(nameof(RecentAchievements));
+            OnPropertyChanged(nameof(CurrentStreak));
+            UpdateTaskDistributionChart();
         }
 
         private void UpdateSuggestionStatistics()
@@ -209,6 +285,200 @@ namespace SharpScheduler
             var categories = AllSuggestions.Select(s => s.Category).Distinct().OrderBy(c => c).ToList();
             categories.Insert(0, "All Categories");
             AvailableCategories = new ObservableCollection<string>(categories);
+        }
+
+        #region Modern C# Features - Tuples and Custom Delegates
+
+        /// <summary>
+        /// Get comprehensive task statistics using tuple return type
+        /// </summary>
+        /// <returns>Tuple containing detailed statistics</returns>
+        public (int completed, int pending, int total, double percentage, string mostCommonLevel) GetTaskStatistics()
+        {
+            var tasks = AllTasks.ToList();
+            var completed = tasks.Count(t => t.IsCompleted);
+            var pending = tasks.Count(t => !t.IsCompleted);
+            var total = tasks.Count;
+            var percentage = total > 0 ? (double)completed / total * 100 : 0;
+            var mostCommonLevel = tasks.Any() ?
+                tasks.GroupBy(t => t.Level)
+                     .OrderByDescending(g => g.Count())
+                     .First().Key.ToString() : "None";
+
+            return (completed, pending, total, percentage, mostCommonLevel);
+        }
+
+        /// <summary>
+        /// Get weekly progress summary using tuple return type
+        /// </summary>
+        /// <returns>Tuple containing weekly progress data</returns>
+        public (int thisWeekCompleted, int thisWeekTotal, double weeklyGoalProgress, bool goalAchieved) GetWeeklyProgress()
+        {
+            var weekStart = _currentWeekStart;
+            var weekEnd = weekStart.AddDays(7);
+
+            var thisWeekTasks = AllTasks.Where(t => t.ScheduledDate >= weekStart && t.ScheduledDate < weekEnd).ToList();
+            var completed = thisWeekTasks.Count(t => t.IsCompleted);
+            var total = thisWeekTasks.Count;
+            var weeklyGoal = CurrentUser.WeeklyGoal;
+            var goalProgress = weeklyGoal > 0 ? (double)completed / weeklyGoal * 100 : 0;
+            var goalAchieved = completed >= weeklyGoal;
+
+            return (completed, total, goalProgress, goalAchieved);
+        }
+
+        /// <summary>
+        /// Custom delegate implementations for advanced task processing
+        /// </summary>
+        private void InitializeCustomDelegates()
+        {
+            // Task Filter Delegate - Filter high priority tasks
+            TaskFilter highPriorityFilter = task => task.Level == TopicLevel.Advanced && !task.IsCompleted;
+
+            // Task Processor Delegate - Process task completion
+            TaskProcessor taskProcessor = task =>
+            {
+                try
+                {
+                    task.MarkCompleted();
+                    return (true, "Task processed successfully", DateTime.Now);
+                }
+                catch (Exception ex)
+                {
+                    return (false, $"Error: {ex.Message}", DateTime.Now);
+                }
+            };
+
+            // Statistics Calculator Delegate - Calculate task statistics
+            StatisticsCalculator statsCalculator = tasks =>
+            {
+                var taskList = tasks.ToList();
+                var completed = taskList.Count(t => t.IsCompleted);
+                var total = taskList.Count;
+                var percentage = total > 0 ? (double)completed / total * 100 : 0;
+                return (completed, total, percentage);
+            };
+
+            // Suggestion Ranker Delegate - Rank suggestions based on user history
+            SuggestionRanker suggestionRanker = (suggestion, userHistory) =>
+            {
+                var history = userHistory.ToList();
+                var levelMatch = history.Any(h => h.Level == suggestion.Level) ? 0.3 : 0.0;
+                var priorityScore = (6 - suggestion.Priority) * 0.2; // Higher priority = higher score
+                var keywordMatch = history.Any(h => suggestion.Keywords.Any(k =>
+                    h.Title.Contains(k, StringComparison.OrdinalIgnoreCase) ||
+                    h.Description.Contains(k, StringComparison.OrdinalIgnoreCase))) ? 0.4 : 0.0;
+
+                var totalScore = levelMatch + priorityScore + keywordMatch;
+                var reason = $"Level match: {levelMatch:P0}, Priority: {priorityScore:P0}, Keywords: {keywordMatch:P0}";
+
+                return (totalScore, reason);
+            };
+
+            // Progress Tracker Delegate - Track progress towards goals
+            ProgressTracker progressTracker = (completed, total, weeklyGoal) =>
+            {
+                var goalAchieved = completed >= weeklyGoal;
+                var message = goalAchieved
+                    ? $"🎉 Weekly goal achieved! {completed}/{weeklyGoal} tasks completed."
+                    : $"📈 Progress: {completed}/{weeklyGoal} tasks completed ({completed * 100.0 / weeklyGoal:F1}% of weekly goal).";
+
+                return (message, goalAchieved);
+            };
+
+            // Store delegates for use throughout the application
+            _taskFilter = highPriorityFilter;
+            _taskProcessor = taskProcessor;
+            _statisticsCalculator = statsCalculator;
+            _suggestionRanker = suggestionRanker;
+            _progressTracker = progressTracker;
+        }
+
+        /// <summary>
+        /// Apply task filtering using custom delegate
+        /// </summary>
+        /// <returns>Filtered tasks using custom delegate</returns>
+        public IEnumerable<LearningTask> GetFilteredTasks()
+        {
+            return _taskFilter != null ? AllTasks.Where(t => _taskFilter(t)) : AllTasks;
+        }
+
+        /// <summary>
+        /// Process tasks using custom delegate and return tuple results
+        /// </summary>
+        /// <param name="task">Task to process</param>
+        /// <returns>Processing result tuple</returns>
+        public (bool success, string message, DateTime processedAt) ProcessTaskWithDelegate(LearningTask task)
+        {
+            return _taskProcessor?.Invoke(task) ?? (false, "No processor available", DateTime.Now);
+        }
+
+        /// <summary>
+        /// Calculate statistics using custom delegate
+        /// </summary>
+        /// <returns>Statistics tuple</returns>
+        public (int completed, int total, double percentage) CalculateStatisticsWithDelegate()
+        {
+            return _statisticsCalculator?.Invoke(AllTasks) ?? (0, 0, 0);
+        }
+
+        /// <summary>
+        /// Rank suggestions using custom delegate
+        /// </summary>
+        /// <param name="suggestion">Suggestion to rank</param>
+        /// <returns>Ranking result tuple</returns>
+        public (double score, string reason) RankSuggestionWithDelegate(Suggestion suggestion)
+        {
+            return _suggestionRanker?.Invoke(suggestion, AllTasks) ?? (0, "No ranker available");
+        }
+
+        /// <summary>
+        /// Track progress using custom delegate
+        /// </summary>
+        /// <returns>Progress tracking result tuple</returns>
+        public (string message, bool goalAchieved) TrackProgressWithDelegate()
+        {
+            var (completed, _, _, _) = GetWeeklyProgress();
+            var weeklyGoal = CurrentUser.WeeklyGoal;
+            return _progressTracker?.Invoke(completed, AllTasks.Count, weeklyGoal) ?? ("No tracker available", false);
+        }
+
+        #endregion
+
+        // Store delegate instances for reuse
+        private TaskFilter? _taskFilter;
+        private TaskProcessor? _taskProcessor;
+        private StatisticsCalculator? _statisticsCalculator;
+        private SuggestionRanker? _suggestionRanker;
+        private ProgressTracker? _progressTracker;
+
+        /// <summary>
+        /// Update the task distribution chart with visual progress bars
+        /// </summary>
+        private void UpdateTaskDistributionChart()
+        {
+            // This would typically be done in code-behind or with a custom control
+            // For now, we'll update it through data binding
+            var stats = GetTaskStatistics();
+            OnPropertyChanged(nameof(TaskLevelDistribution));
+        }
+
+        /// <summary>
+        /// Get task level distribution for visualization
+        /// </summary>
+        public List<(string level, int count, double percentage)> TaskLevelDistribution
+        {
+            get
+            {
+                var levelGroups = AllTasks.GroupBy(t => t.Level).ToList();
+                var total = AllTasks.Count;
+
+                return levelGroups.Select(g => (
+                    level: g.Key.ToString(),
+                    count: g.Count(),
+                    percentage: total > 0 ? (double)g.Count() / total * 100 : 0
+                )).OrderBy(x => x.level).ToList();
+            }
         }
 
         private async Task RefreshSuggestionsAsync()
@@ -623,7 +893,7 @@ namespace SharpScheduler
                     {
                         SuggestedTasks.Remove(suggestedTask);
                     }
-                    
+
                     // Remove from the suggestion management list
                     AllSuggestions.Remove(suggestion);
 
@@ -717,6 +987,109 @@ namespace SharpScheduler
                     SaveData();
                     UpdateAllDayProperties();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Example method demonstrating tuple deconstruction and custom delegates
+        /// This shows practical usage of the modern C# features
+        /// </summary>
+        private async Task DemonstrateModernFeatures()
+        {
+            // Tuple deconstruction example
+            var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
+            var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();
+
+            // Custom delegate usage examples
+            var filteredTasks = GetFilteredTasks();
+            var statsResult = CalculateStatisticsWithDelegate();
+            var progressResult = TrackProgressWithDelegate();
+
+            // Demonstrate SuggestionService tuple methods
+            var analytics = await _suggestionService.GetSuggestionAnalyticsAsync();
+            var rankedSuggestions = await _suggestionService.GetRankedSuggestionsAsync(AllTasks.ToList());
+
+            // Process suggestions with custom delegate
+            var processingResult = await _suggestionService.ProcessSuggestionsAsync(suggestion =>
+            {
+                // Example processing logic
+                if (string.IsNullOrEmpty(suggestion.Title))
+                    return (false, "Title is required");
+
+                if (suggestion.Priority < 1 || suggestion.Priority > 5)
+                    return (false, "Invalid priority range");
+
+                return (true, string.Empty);
+            });
+
+            // Example of using tuple returns in practical scenarios
+            var summary = $"""
+                Statistics Summary:
+                - Total Tasks: {total} ({completed} completed, {pending} pending)
+                - Weekly Progress: {weekCompleted}/{CurrentUser.WeeklyGoal} ({weekProgress:F1}%)
+                - Most Common Level: {mostCommonLevel}
+                - Current Streak: {CurrentStreak} days
+                - Suggestions: {analytics.total} total, {analytics.active} active
+                - Goal Status: {(goalAchieved ? "Achieved" : "In Progress")}
+                """;
+
+            // This demonstrates the power of tuples and custom delegates in real scenarios
+        }
+
+        private async void AnalyzeWithModernFeatures_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // Show loading indicator
+                Mouse.OverrideCursor = Cursors.Wait;
+
+                // Demonstrate modern C# features
+                await DemonstrateModernFeatures();
+
+                // Get comprehensive analysis using tuples
+                var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
+                var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();
+                var analytics = await _suggestionService.GetSuggestionAnalyticsAsync();
+
+                // Show results
+                var message = $"""
+                    📊 Advanced Analysis Complete!
+                    
+                    📋 Task Statistics:
+                    • Total: {total} tasks ({percentage:F1}% completion rate)
+                    • Completed: {completed} | Pending: {pending}
+                    • Most Common Level: {mostCommonLevel}
+                    
+                    📅 Weekly Progress:
+                    • Goal: {CurrentUser.WeeklyGoal} tasks
+                    • Completed: {weekCompleted} ({weekProgress:F1}%)
+                    • Status: {(goalAchieved ? "🎯 Goal Achieved!" : "📈 Keep Going!")}
+                    
+                    💡 Suggestions:
+                    • Total: {analytics.total} | Active: {analytics.active}
+                    • Categories: {analytics.byCategory}
+                    • Most Popular: {analytics.mostPopularCategory}
+                    
+                    🔥 Learning Streak: {CurrentStreak} days
+                    
+                    This analysis uses modern C# features:
+                    ✅ Tuple return types and deconstruction
+                    ✅ Custom delegates for data processing
+                    ✅ Advanced LINQ with pattern matching
+                    ✅ Async/await for responsive UI
+                    """;
+
+                MessageBox.Show(message, "Modern C# Features Analysis",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Analysis failed: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                Mouse.OverrideCursor = null;
             }
         }
 

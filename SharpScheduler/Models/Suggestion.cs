@@ -6,16 +6,51 @@ using System.Linq;
 namespace SharpScheduler.Models
 {    /// <summary>
      /// Represents a learning topic suggestion with categorization and keywords
+     /// Implements ISchedulable for shared scheduling behavior
      /// </summary>
-    public record Suggestion
+    public record Suggestion : ISchedulable
     {
         public string Id { get; init; } = Guid.NewGuid().ToString();
-        public string Title { get; init; } = string.Empty;
-        public string Description { get; init; } = string.Empty;
+
+        // ISchedulable implementation with mutable properties
+        private string _title = string.Empty;
+        private string _description = string.Empty;
+        private DateTime _scheduledDate = DateTime.Today;
+        private bool _isCompleted = false;
+        private TopicLevel _level = TopicLevel.Advanced; public string Title
+        {
+            get => _title;
+            set => _title = value;
+        }
+
+        public string Description
+        {
+            get => _description;
+            set => _description = value;
+        }
+
+        public DateTime ScheduledDate
+        {
+            get => _scheduledDate;
+            set => _scheduledDate = value;
+        }
+
+        public bool IsCompleted
+        {
+            get => _isCompleted;
+            set => _isCompleted = value;
+        }
+
+        public TopicLevel Level
+        {
+            get => _level;
+            set => _level = value;
+        }
+
+        // Existing suggestion-specific properties
         public string Category { get; init; } = "General";
         public List<string> Keywords { get; init; } = new();
         public List<string> Prerequisites { get; init; } = new();
-        public TopicLevel Level { get; init; } = TopicLevel.Advanced;
         public int Priority { get; init; } = 1; // 1-5 priority level (1=highest, 5=lowest)
         public int EstimatedDuration { get; init; } = 2; // Duration in hours
         public bool IsActive { get; init; } = true;
@@ -74,6 +109,33 @@ namespace SharpScheduler.Models
 
             return searchKeywords.Any(keyword =>
                 allText.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
+        /// Schedule the suggestion for a specific date
+        /// </summary>
+        /// <param name="date">The date to schedule the suggestion</param>
+        public void Schedule(DateTime date)
+        {
+            ScheduledDate = date;
+        }
+
+        /// <summary>
+        /// Mark the suggestion as completed
+        /// </summary>
+        public void MarkCompleted()
+        {
+            IsCompleted = true;
+        }
+
+        /// <summary>
+        /// Get a summary tuple of the suggestion's key information
+        /// Demonstrates tuple return type usage
+        /// </summary>
+        /// <returns>A tuple containing title, scheduled date, and completion status</returns>
+        public (string title, DateTime date, bool completed) GetSummary()
+        {
+            return (Title, ScheduledDate, IsCompleted);
         }
     }
 

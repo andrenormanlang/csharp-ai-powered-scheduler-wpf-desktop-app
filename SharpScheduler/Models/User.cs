@@ -7,9 +7,9 @@ namespace SharpScheduler.Models
 {
     public class User : INotifyPropertyChanged
     {
-        private string name = string.Empty;
-        private string email = string.Empty;
+        private string name = string.Empty; private string email = string.Empty;
         private string learningGoals = string.Empty;
+        private int weeklyGoal = 5; // Default weekly goal of 5 tasks
         private ObservableCollection<LearningGoal> goals = new();
 
         public string Name
@@ -31,13 +31,22 @@ namespace SharpScheduler.Models
                 OnPropertyChanged();
             }
         }
-
         public string LearningGoals
         {
             get => learningGoals;
             set
             {
                 learningGoals = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public int WeeklyGoal
+        {
+            get => weeklyGoal;
+            set
+            {
+                weeklyGoal = value;
                 OnPropertyChanged();
             }
         }

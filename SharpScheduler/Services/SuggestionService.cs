@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using SharpScheduler.Models;
+using SharpScheduler.Delegates;
 
 namespace SharpScheduler.Services
 {    /// <summary>
@@ -382,6 +383,153 @@ namespace SharpScheduler.Services
                 throw new DataServiceException($"Failed to import suggestions: {ex.Message}", ex);
             }
         }
+
+        #region Modern C# Features - Tuples and Custom Delegates
+
+        /// <summary>
+        /// Get suggestion analytics using tuple return type
+        /// </summary>
+        /// <returns>Tuple containing suggestion analytics data</returns>
+        public async Task<(int total, int active, int byCategory, string mostPopularCategory)> GetSuggestionAnalyticsAsync()
+        {
+            var suggestions = await LoadSuggestionsAsync();
+            var total = suggestions.Count;
+            var active = suggestions.Count(s => s.IsActive);
+            var categoryCounts = suggestions.GroupBy(s => s.Category).ToList();
+            var byCategory = categoryCounts.Count;
+            var mostPopularCategory = categoryCounts.Any()
+                ? categoryCounts.OrderByDescending(g => g.Count()).First().Key
+                : "None";
+
+            return (total, active, byCategory, mostPopularCategory);
+        }
+
+        /// <summary>
+        /// Rank suggestions using custom delegate with enhanced logic
+        /// </summary>
+        /// <param name="userTasks">User's task history</param>
+        /// <returns>Ranked suggestions with scores</returns>
+        public async Task<List<(Suggestion suggestion, double score, string reason)>> GetRankedSuggestionsAsync(List<LearningTask> userTasks)
+        {
+            var suggestions = await LoadSuggestionsAsync();
+            var rankedSuggestions = new List<(Suggestion, double, string)>();
+
+            // Custom delegate for suggestion ranking
+            SuggestionRanker ranker = (suggestion, history) =>
+            {
+                var historyList = history.ToList();
+                var score = 0.0;
+                var reasons = new List<string>();
+
+                // Level compatibility (30% weight)
+                var levelMatch = historyList.Any(h => h.Level == suggestion.Level);
+                if (levelMatch)
+                {
+                    score += 0.3;
+                    reasons.Add("Level match");
+                }
+
+                // Priority scoring (20% weight)
+                var priorityScore = (6 - suggestion.Priority) * 0.04; // Convert 1-5 to 0.2-0 scale
+                score += priorityScore;
+                reasons.Add($"Priority {suggestion.Priority}");
+
+                // Keyword relevance (40% weight)
+                var keywordScore = 0.0;
+                foreach (var keyword in suggestion.Keywords)
+                {
+                    if (historyList.Any(h =>
+                        h.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
+                        h.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        keywordScore += 0.1;
+                    }
+                }
+                score += Math.Min(keywordScore, 0.4); // Cap at 40%
+                if (keywordScore > 0) reasons.Add("Keyword relevance");
+
+                // Recency bonus (10% weight)
+                var recentTasks = historyList.Where(h => h.ScheduledDate > DateTime.Now.AddDays(-7)).ToList();
+                if (recentTasks.Any())
+                {
+                    score += 0.1;
+                    reasons.Add("Recent activity");
+                }
+
+                var reasonText = string.Join(", ", reasons);
+                return (score, reasonText);
+            };
+
+            foreach (var suggestion in suggestions.Where(s => s.IsActive))
+            {
+                var (score, reason) = ranker(suggestion, userTasks);
+                rankedSuggestions.Add((suggestion, score, reason));
+            }
+
+            return rankedSuggestions.OrderByDescending(r => r.Item2).ToList();
+        }
+
+        /// <summary>
+        /// Filter suggestions using custom delegate
+        /// </summary>
+        /// <param name="filter">Custom filter delegate</param>
+        /// <returns>Filtered suggestions</returns>
+        public async Task<List<Suggestion>> GetFilteredSuggestionsAsync(Func<Suggestion, bool> filter)
+        {
+            var suggestions = await LoadSuggestionsAsync();
+            return suggestions.Where(filter).ToList();
+        }
+
+        /// <summary>
+        /// Get suggestion summary using tuple destructuring
+        /// </summary>
+        /// <param name="suggestionId">ID of the suggestion</param>
+        /// <returns>Suggestion summary tuple</returns>
+        public async Task<(string title, DateTime created, int priority, List<string> keywords, bool isValid)> GetSuggestionSummaryAsync(string suggestionId)
+        {
+            var suggestions = await LoadSuggestionsAsync();
+            var suggestion = suggestions.FirstOrDefault(s => s.Id == suggestionId);
+
+            if (suggestion == null)
+                return ("Not Found", DateTime.MinValue, 0, new List<string>(), false);
+
+            return (suggestion.Title, suggestion.CreatedDate, suggestion.Priority, suggestion.Keywords, true);
+        }
+
+        /// <summary>
+        /// Process multiple suggestions with custom delegate and return tuple results
+        /// </summary>
+        /// <param name="processor">Custom processing delegate</param>
+        /// <returns>Processing results tuple</returns>
+        public async Task<(int processed, int successful, int failed, List<string> errors)> ProcessSuggestionsAsync(Func<Suggestion, (bool success, string error)> processor)
+        {
+            var suggestions = await LoadSuggestionsAsync();
+            var processed = 0;
+            var successful = 0;
+            var failed = 0;
+            var errors = new List<string>();
+
+            foreach (var suggestion in suggestions)
+            {
+                processed++;
+                var (success, error) = processor(suggestion);
+
+                if (success)
+                {
+                    successful++;
+                }
+                else
+                {
+                    failed++;
+                    if (!string.IsNullOrEmpty(error))
+                        errors.Add($"{suggestion.Title}: {error}");
+                }
+            }
+
+            return (processed, successful, failed, errors);
+        }
+
+        #endregion
     }
 
     /// <summary>
