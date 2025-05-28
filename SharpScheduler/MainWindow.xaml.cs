@@ -363,79 +363,7 @@ namespace SharpScheduler
             Close();
         }
 
-        private void CreateSampleData_Click(object sender, RoutedEventArgs e)
-        {
-            // Instead of hardcoded sample tasks, we'll prompt to create an empty schedule
-            if (MessageBox.Show("Create a new empty schedule?",
-                "New Schedule", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
-            {
-                AllTasks.Clear();
-                CurrentUser = new User();
 
-                // Prompt to save the new empty schedule
-                var dialog = new SaveFileDialog
-                {
-                    Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-                    Title = "Save New Schedule",
-                    FileName = "my_schedule.json"
-                };
-
-                if (dialog.ShowDialog() == true)
-                {
-                    _currentFile = dialog.FileName;
-                    SaveData();
-                    MessageBox.Show("New schedule created successfully!", "Success",
-                        MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-            }
-        }
-
-        private void LoadBasicSample_Click(object sender, RoutedEventArgs e)
-        {
-            // Instead of loading hardcoded samples, let the user select a JSON file
-            var dialog = new OpenFileDialog
-            {
-                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-                Title = "Open Basic Sample JSON File"
-            };
-
-            if (dialog.ShowDialog() == true)
-            {
-                _currentFile = dialog.FileName;
-                LoadData();
-            }
-        }
-
-        private void LoadAdvancedSample_Click(object sender, RoutedEventArgs e)
-        {
-            // Instead of loading hardcoded samples, let the user select a JSON file
-            var dialog = new OpenFileDialog
-            {
-                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-                Title = "Open Advanced Sample JSON File"
-            };
-
-            if (dialog.ShowDialog() == true)
-            {
-                _currentFile = dialog.FileName;
-                LoadData();
-            }
-        }
-
-        private void LoadSampleData_Click(object sender, RoutedEventArgs e)
-        {
-            var dialog = new OpenFileDialog
-            {
-                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-                Title = "Open Custom Sample JSON File"
-            };
-
-            if (dialog.ShowDialog() == true)
-            {
-                _currentFile = dialog.FileName;
-                LoadData();
-            }
-        }
 
         private void About_Click(object sender, RoutedEventArgs e)
         {
@@ -490,11 +418,11 @@ namespace SharpScheduler
         {
             if (sender is Button button && button.Tag is LearningTask suggestedTask)
             {
-                // Create a new task based on the suggestion with today's date
+                // Create a new task based on the suggestion with user-selectable date
                 var newTask = new LearningTask(
                     suggestedTask.Title,
                     suggestedTask.Description,
-                    DateTime.Today,
+                    DateTime.Today, // This will be editable in the TaskDetailsWindow
                     suggestedTask.Level
                 );
 
@@ -645,8 +573,14 @@ namespace SharpScheduler
                 try
                 {
                     await _suggestionService.RemoveSuggestionAsync(SelectedSuggestionItem.Id);
-                    // Reload data to get the updated suggestions
-                    LoadData();
+                    
+                    // Remove from UI immediately and update statistics
+                    AllSuggestions.Remove(SelectedSuggestionItem);
+                    SelectedSuggestionItem = null;
+                    
+                    // Also save the current data to ensure consistency
+                    SaveData();
+                    
                     MessageBox.Show("Suggestion deleted successfully!", "Success",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }

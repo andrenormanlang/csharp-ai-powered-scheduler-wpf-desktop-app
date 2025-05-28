@@ -77,15 +77,7 @@
                         <TextBlock FontSize="16" Text="📥" />
                     </MenuItem.Icon>
                 </MenuItem>
-                <Separator />
-                <MenuItem Click="Exit_Click" Header="E_xit" />
-            </MenuItem>
-            <MenuItem Header="_Sample Data">
-                <MenuItem Click="CreateSampleData_Click" Header="_Create Sample Data" />
-                <Separator />
-                <MenuItem Click="LoadBasicSample_Click" Header="Load _Basic Sample" />
-                <MenuItem Click="LoadAdvancedSample_Click" Header="Load _Advanced Course Sample" />
-                <MenuItem Click="LoadSampleData_Click" Header="Load _Custom Sample File..." />
+                <Separator />                <MenuItem Click="Exit_Click" Header="E_xit" />
             </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Click="About_Click" Header="_About" />
@@ -503,27 +495,14 @@
                         HorizontalAlignment="Left"
                         AcceptsReturn="True"
                         Text="{Binding CurrentUser.LearningGoals, UpdateSourceTrigger=PropertyChanged}"
-                        TextWrapping="Wrap" />
-
-                    <Button
+                        TextWrapping="Wrap" />                    <Button
                         Margin="0,20,0,0"
                         Padding="20,5"
                         HorizontalAlignment="Left"
                         Click="SaveProfile_Click"
                         Content="Save Profile" />
-
-                    <TextBlock
-                        Margin="0,30,0,10"
-                        FontSize="18"
-                        FontWeight="SemiBold"
-                        Text="Sample Data Options" />
-
-                    <StackPanel Orientation="Horizontal">
-                        <Button Click="LoadBasicSample_Click" Content="Load Basic Sample" />
-                        <Button Click="LoadAdvancedSample_Click" Content="Load Advanced Course Sample" />
-                        <Button Click="LoadSampleData_Click" Content="Load Custom Sample File" />
-                    </StackPanel>
-                </StackPanel>            </TabItem>
+                </StackPanel>
+            </TabItem>
               <TabItem Header="Suggestions">
                 <Grid Margin="10">
                     <Grid.RowDefinitions>
