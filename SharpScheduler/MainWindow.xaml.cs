@@ -167,7 +167,7 @@ namespace SharpScheduler
             }
         }
 
-        public int ActiveSuggestionsCount => AllSuggestions.Count(s => s.IsActive);
+
 
         private IEnumerable<LearningTask> GetTasksForDay(DateTime date)
         {
@@ -205,7 +205,6 @@ namespace SharpScheduler
 
         private void UpdateSuggestionStatistics()
         {
-            OnPropertyChanged(nameof(ActiveSuggestionsCount));
             // Update available categories
             var categories = AllSuggestions.Select(s => s.Category).Distinct().OrderBy(c => c).ToList();
             categories.Insert(0, "All Categories");
@@ -296,7 +295,7 @@ namespace SharpScheduler
             UpdateAllDayProperties();
         }
 
-        private void TaskItem_Click(object sender, MouseButtonEventArgs e)
+        private async void TaskItem_Click(object sender, MouseButtonEventArgs e)
         {
             if (sender is FrameworkElement element && element.DataContext is LearningTask task)
             {
@@ -307,9 +306,63 @@ namespace SharpScheduler
                     {
                         AllTasks.Remove(task);
                     }
+                    else if (detailsWindow.SentToSuggestions)
+                    {
+                        await HandleSendToSuggestions(task);
+                    }
                     SaveData();
                     UpdateAllDayProperties();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Converts a LearningTask to a Suggestion and adds it to the suggestions collection
+        /// </summary>
+        private async Task HandleSendToSuggestions(LearningTask task)
+        {
+            try
+            {
+                // Convert LearningTask to Suggestion
+                var suggestion = new Suggestion
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = task.Title,
+                    Description = task.Description,
+                    Category = "Completed Tasks", // Default category for tasks sent to suggestions
+                    Level = task.Level,
+                    Priority = 3, // Medium priority as default
+                    Keywords = new List<string> { task.Level.ToString().ToLower() },
+                    Prerequisites = new List<string>(),
+                    EstimatedDuration = 2, // Default 2 hours
+                    IsActive = true
+                };
+
+                // Add to suggestion service
+                await _suggestionService.AddSuggestionAsync(suggestion);
+
+                // Add to UI collection
+                AllSuggestions.Add(suggestion);
+
+                // Ask user if they want to remove the task from their schedule
+                var result = MessageBox.Show(
+                    $"Task '{task.Title}' has been converted to a suggestion!\n\nWould you like to remove it from your current schedule?",
+                    "Task Converted to Suggestion",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question);
+
+                if (result == MessageBoxResult.Yes)
+                {
+                    AllTasks.Remove(task);
+                }
+
+                MessageBox.Show("Task successfully converted to suggestion!", "Success",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to convert task to suggestion: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -426,12 +479,15 @@ namespace SharpScheduler
                     suggestedTask.Level
                 );
 
-                var detailsWindow = new TaskDetailsWindow(newTask);
+                var detailsWindow = new TaskDetailsWindow(newTask, isFromSuggestion: true);
                 if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
                 {
                     AllTasks.Add(newTask);
+
+                    // Remove the suggestion from the SuggestedTasks list since it's now been converted to an active task
+                    SuggestedTasks.Remove(suggestedTask);
+
                     SaveData();
-                    RefreshSuggestions(); // Refresh suggestions after adding
                 }
             }
         }
@@ -503,7 +559,19 @@ namespace SharpScheduler
 
         private async void EditSuggestion_Click(object sender, RoutedEventArgs e)
         {
-            if (SelectedSuggestionItem == null)
+            Suggestion? suggestionToEdit = null;
+
+            // Get the suggestion from the button's Tag or from SelectedSuggestionItem
+            if (sender is Button button && button.Tag is Suggestion taggedSuggestion)
+            {
+                suggestionToEdit = taggedSuggestion;
+            }
+            else if (SelectedSuggestionItem != null)
+            {
+                suggestionToEdit = SelectedSuggestionItem;
+            }
+
+            if (suggestionToEdit == null)
             {
                 MessageBox.Show("Please select a suggestion to edit.", "No Selection",
                     MessageBoxButton.OK, MessageBoxImage.Information);
@@ -511,7 +579,7 @@ namespace SharpScheduler
             }
 
             var existingCategories = AllSuggestions.Select(s => s.Category).Distinct();
-            var detailsWindow = new SuggestionDetailsWindow(SelectedSuggestionItem, existingCategories);
+            var detailsWindow = new SuggestionDetailsWindow(suggestionToEdit, existingCategories);
 
             if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
             {
@@ -531,56 +599,83 @@ namespace SharpScheduler
             }
         }
 
-        private async void ToggleSuggestionStatus_Click(object sender, RoutedEventArgs e)
+        private void AddSuggestionToCalendar_Click(object sender, RoutedEventArgs e)
         {
-            if (SelectedSuggestionItem == null)
+            if (sender is Button button && button.Tag is Suggestion suggestion)
             {
-                MessageBox.Show("Please select a suggestion to toggle.", "No Selection",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+                // Create a new task based on the suggestion with user-selectable date
+                var newTask = new LearningTask(
+                    suggestion.Title,
+                    suggestion.Description,
+                    DateTime.Today, // This will be editable in the TaskDetailsWindow
+                    suggestion.Level
+                );
 
-            try
-            {
-                var updatedSuggestion = SelectedSuggestionItem with { IsActive = !SelectedSuggestionItem.IsActive };
-                await _suggestionService.UpdateSuggestionAsync(updatedSuggestion.Id, updatedSuggestion);
-                // Reload data to get the updated suggestions
-                LoadData();
-                MessageBox.Show($"Suggestion {(updatedSuggestion.IsActive ? "activated" : "deactivated")} successfully!", "Success",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Failed to toggle suggestion status: {ex.Message}", "Error",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                var detailsWindow = new TaskDetailsWindow(newTask, isFromSuggestion: true);
+                if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
+                {
+                    AllTasks.Add(newTask);
+
+                    // Remove the suggestion from both SuggestedTasks and AllSuggestions collections
+                    var suggestedTask = SuggestedTasks.FirstOrDefault(st =>
+                        st.Title == suggestion.Title && st.Description == suggestion.Description);
+                    if (suggestedTask != null)
+                    {
+                        SuggestedTasks.Remove(suggestedTask);
+                    }
+                    
+                    // Remove from the suggestion management list
+                    AllSuggestions.Remove(suggestion);
+
+                    SaveData();
+                    MessageBox.Show("Task added to calendar successfully!", "Success",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
             }
         }
 
+
+
         private async void DeleteSuggestion_Click(object sender, RoutedEventArgs e)
         {
-            if (SelectedSuggestionItem == null)
+            Suggestion? suggestionToDelete = null;
+
+            // Get the suggestion from the button's Tag or from SelectedSuggestionItem
+            if (sender is Button button && button.Tag is Suggestion taggedSuggestion)
+            {
+                suggestionToDelete = taggedSuggestion;
+            }
+            else if (SelectedSuggestionItem != null)
+            {
+                suggestionToDelete = SelectedSuggestionItem;
+            }
+
+            if (suggestionToDelete == null)
             {
                 MessageBox.Show("Please select a suggestion to delete.", "No Selection",
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
-            var result = MessageBox.Show($"Are you sure you want to delete the suggestion '{SelectedSuggestionItem.Title}'?",
+            var result = MessageBox.Show($"Are you sure you want to delete the suggestion '{suggestionToDelete.Title}'?",
                 "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
 
             if (result == MessageBoxResult.Yes)
             {
                 try
                 {
-                    await _suggestionService.RemoveSuggestionAsync(SelectedSuggestionItem.Id);
-                    
+                    await _suggestionService.RemoveSuggestionAsync(suggestionToDelete.Id);
+
                     // Remove from UI immediately and update statistics
-                    AllSuggestions.Remove(SelectedSuggestionItem);
-                    SelectedSuggestionItem = null;
-                    
+                    AllSuggestions.Remove(suggestionToDelete);
+                    if (SelectedSuggestionItem?.Id == suggestionToDelete.Id)
+                    {
+                        SelectedSuggestionItem = null;
+                    }
+
                     // Also save the current data to ensure consistency
                     SaveData();
-                    
+
                     MessageBox.Show("Suggestion deleted successfully!", "Success",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }
@@ -592,72 +687,38 @@ namespace SharpScheduler
             }
         }
 
-        private async void ReloadSuggestionLibrary_Click(object sender, RoutedEventArgs e)
+        private void DeleteButton_Click(object sender, RoutedEventArgs e)
         {
-            try
+            if (SelectedTask != null)
             {
-                // Load suggestions from application data
-                var suggestions = await _suggestionService.LoadSuggestionsAsync();
-                AllSuggestions = new ObservableCollection<Suggestion>(suggestions);
-                MessageBox.Show("Suggestions reloaded from user data!", "Success",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Failed to reload suggestions: {ex.Message}", "Error",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
+                var result = MessageBox.Show($"Are you sure you want to delete the task '{SelectedTask.Title}'?",
+                    "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
 
-        private async void ExportSuggestionLibrary_Click(object sender, RoutedEventArgs e)
-        {
-            var dialog = new SaveFileDialog
-            {
-                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-                Title = "Export Suggestions",
-                FileName = "my_suggestions.json"
-            };
-
-            if (dialog.ShowDialog() == true)
-            {
-                try
+                if (result == MessageBoxResult.Yes)
                 {
-                    await _suggestionService.ExportSuggestionsAsync(dialog.FileName);
-                    MessageBox.Show("Suggestions exported successfully!", "Success",
-                        MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Failed to export suggestions: {ex.Message}", "Error",
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    AllTasks.Remove(SelectedTask);
+                    SelectedTask = null;
+                    SaveData();
+                    UpdateAllDayProperties();
                 }
             }
         }
 
-        private async void ImportSuggestionLibrary_Click(object sender, RoutedEventArgs e)
+        private async void SendTaskToSuggestions_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new OpenFileDialog
+            if (SelectedTask != null)
             {
-                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-                Title = "Import Suggestions"
-            };
+                var result = MessageBox.Show("Send this task to suggestions? This will help you plan similar learning topics in the future.",
+                    "Send to Suggestions", MessageBoxButton.YesNo, MessageBoxImage.Question);
 
-            if (dialog.ShowDialog() == true)
-            {
-                try
+                if (result == MessageBoxResult.Yes)
                 {
-                    await _suggestionService.ImportSuggestionsAsync(dialog.FileName);
-                    // Reload data to get the imported suggestions
-                    LoadData();
-                    MessageBox.Show("Suggestions imported successfully!", "Success",
-                        MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Failed to import suggestions: {ex.Message}", "Error",
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    await HandleSendToSuggestions(SelectedTask);
+                    SaveData();
+                    UpdateAllDayProperties();
                 }
             }
         }
+
     }
 }

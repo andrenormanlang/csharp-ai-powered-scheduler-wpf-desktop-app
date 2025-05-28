@@ -4,10 +4,9 @@ using System.ComponentModel;
 using System.Linq;
 
 namespace SharpScheduler.Models
-{
-    /// <summary>
-    /// Represents a learning topic suggestion with categorization and keywords
-    /// </summary>
+{    /// <summary>
+     /// Represents a learning topic suggestion with categorization and keywords
+     /// </summary>
     public record Suggestion
     {
         public string Id { get; init; } = Guid.NewGuid().ToString();
@@ -17,10 +16,26 @@ namespace SharpScheduler.Models
         public List<string> Keywords { get; init; } = new();
         public List<string> Prerequisites { get; init; } = new();
         public TopicLevel Level { get; init; } = TopicLevel.Advanced;
-        public int Priority { get; init; } = 1; // 1-5 priority level
+        public int Priority { get; init; } = 1; // 1-5 priority level (1=highest, 5=lowest)
         public int EstimatedDuration { get; init; } = 2; // Duration in hours
         public bool IsActive { get; init; } = true;
-        public DateTime CreatedDate { get; init; } = DateTime.Now;
+        public DateTime CreatedDate { get; init; } = DateTime.Now;        /// <summary>
+                                                                          /// Gets a comma-separated display string of keywords for UI binding
+                                                                          /// </summary>
+        public string KeywordsDisplay => Keywords.Any() ? string.Join(", ", Keywords) : "None";
+
+        /// <summary>
+        /// Gets a user-friendly display string for priority level
+        /// </summary>
+        public string PriorityDisplay => Priority switch
+        {
+            1 => "🔴 Critical",
+            2 => "🟠 High",
+            3 => "🟡 Medium",
+            4 => "🟢 Low",
+            5 => "🔵 Optional",
+            _ => $"Priority {Priority}"
+        };
 
         public Suggestion() { }
 

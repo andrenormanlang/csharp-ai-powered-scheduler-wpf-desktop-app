@@ -129,20 +129,14 @@
                          Padding="8" 
                          TextWrapping="Wrap" 
                          AcceptsReturn="True" 
-                         VerticalScrollBarVisibility="Auto" />
-
-                <!-- Duration Estimate -->
+                         VerticalScrollBarVisibility="Auto" />                <!-- Duration Estimate -->
                 <TextBlock Text="Estimated Duration (hours)" FontWeight="SemiBold" Margin="0,0,0,5" />
                 <TextBox x:Name="DurationTextBox" 
                          Text="{Binding EstimatedDuration, UpdateSourceTrigger=PropertyChanged}" 
                          Margin="0,0,0,15" 
                          Padding="8" />
 
-                <!-- Active Status -->
-                <CheckBox x:Name="IsActiveCheckBox" 
-                          IsChecked="{Binding IsActive, UpdateSourceTrigger=PropertyChanged}" 
-                          Content="Active (visible in suggestions)" 
-                          Margin="0,0,0,15" />
+                <!-- Note: Removed confusing "Active" checkbox - suggestions are active by default -->
 
                 <!-- Validation Messages -->
                 <TextBlock x:Name="ValidationMessage" 
