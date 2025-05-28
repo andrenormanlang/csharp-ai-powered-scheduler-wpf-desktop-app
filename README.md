@@ -12,7 +12,7 @@ SharpScheduler is a comprehensive WPF desktop application designed for advanced 
 - **🧠 Suggestions**: Advanced topic recommendations
 - **👤 User Profile Management**: Comprehensive profile with learning goals and progress tracking
 - **💾 Robust Data Persistence**: Complete JSON file management with error handling and sample data
-- **🎯 Learning Goal Tracking**: Set and monitor long-term learning objectives with deadlines
+- **🎯 Progress Tracking**: Set and monitor weekly learning goals with real-time progress indicators
 - **🔄 Week Navigation**: Seamless navigation between different weeks with date headers
 
 ## 🛠️ Technology Stack
@@ -32,8 +32,8 @@ SharpScheduler is a comprehensive WPF desktop application designed for advanced 
 SharpScheduler/
 ├── Models/
 │   ├── LearningTask.cs           # Core learning task record with properties
-│   ├── User.cs                   # User profile with learning goals
-│   ├── LearningGoal.cs          # Individual learning goal tracking
+│   ├── User.cs                   # User profile with weekly goals
+│   ├── Suggestion.cs             # Learning topic suggestions
 │   └── ApplicationData.cs        # Data container for serialization
 ├── Services/
 │   ├── DataService.cs           # Advanced data persistence with error handling
@@ -74,7 +74,7 @@ Comprehensive user profile system with:
 
 - **Name**: User identification
 - **Email**: Contact information
-- **Learning Goals**: List of objectives with deadlines and completion tracking
+- **Weekly Goals**: Target number of tasks to complete per week
 
 ### SuggestionService (Advanced Feature)
 

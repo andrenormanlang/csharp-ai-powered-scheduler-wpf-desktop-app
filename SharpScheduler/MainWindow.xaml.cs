@@ -10,7 +10,7 @@ using Microsoft.Win32;
 using SharpScheduler.Models;
 using SharpScheduler.Services;
 using SharpScheduler.Views;
-using SharpScheduler.Delegates;
+
 
 namespace SharpScheduler
 {
@@ -42,7 +42,6 @@ namespace SharpScheduler
             _allTasks = new ObservableCollection<LearningTask>();
             _suggestedTasks = new ObservableCollection<LearningTask>();
             _currentUser = new User();
-            InitializeCustomDelegates(); // Initialize custom delegates for modern C# features
             LoadData();
             _ = RefreshSuggestionsAsync();
         }
@@ -327,130 +326,7 @@ namespace SharpScheduler
             return (completed, total, goalProgress, goalAchieved);
         }
 
-        /// <summary>
-        /// Custom delegate implementations for advanced task processing
-        /// </summary>
-        private void InitializeCustomDelegates()
-        {
-            // Task Filter Delegate - Filter high priority tasks
-            TaskFilter highPriorityFilter = task => task.Level == TopicLevel.Advanced && !task.IsCompleted;
-
-            // Task Processor Delegate - Process task completion
-            TaskProcessor taskProcessor = task =>
-            {
-                try
-                {
-                    task.MarkCompleted();
-                    return (true, "Task processed successfully", DateTime.Now);
-                }
-                catch (Exception ex)
-                {
-                    return (false, $"Error: {ex.Message}", DateTime.Now);
-                }
-            };
-
-            // Statistics Calculator Delegate - Calculate task statistics
-            StatisticsCalculator statsCalculator = tasks =>
-            {
-                var taskList = tasks.ToList();
-                var completed = taskList.Count(t => t.IsCompleted);
-                var total = taskList.Count;
-                var percentage = total > 0 ? (double)completed / total * 100 : 0;
-                return (completed, total, percentage);
-            };
-
-            // Suggestion Ranker Delegate - Rank suggestions based on user history
-            SuggestionRanker suggestionRanker = (suggestion, userHistory) =>
-            {
-                var history = userHistory.ToList();
-                var levelMatch = history.Any(h => h.Level == suggestion.Level) ? 0.3 : 0.0;
-                var priorityScore = (6 - suggestion.Priority) * 0.2; // Higher priority = higher score
-                var keywordMatch = history.Any(h => suggestion.Keywords.Any(k =>
-                    h.Title.Contains(k, StringComparison.OrdinalIgnoreCase) ||
-                    h.Description.Contains(k, StringComparison.OrdinalIgnoreCase))) ? 0.4 : 0.0;
-
-                var totalScore = levelMatch + priorityScore + keywordMatch;
-                var reason = $"Level match: {levelMatch:P0}, Priority: {priorityScore:P0}, Keywords: {keywordMatch:P0}";
-
-                return (totalScore, reason);
-            };
-
-            // Progress Tracker Delegate - Track progress towards goals
-            ProgressTracker progressTracker = (completed, total, weeklyGoal) =>
-            {
-                var goalAchieved = completed >= weeklyGoal;
-                var message = goalAchieved
-                    ? $"🎉 Weekly goal achieved! {completed}/{weeklyGoal} tasks completed."
-                    : $"📈 Progress: {completed}/{weeklyGoal} tasks completed ({completed * 100.0 / weeklyGoal:F1}% of weekly goal).";
-
-                return (message, goalAchieved);
-            };
-
-            // Store delegates for use throughout the application
-            _taskFilter = highPriorityFilter;
-            _taskProcessor = taskProcessor;
-            _statisticsCalculator = statsCalculator;
-            _suggestionRanker = suggestionRanker;
-            _progressTracker = progressTracker;
-        }
-
-        /// <summary>
-        /// Apply task filtering using custom delegate
-        /// </summary>
-        /// <returns>Filtered tasks using custom delegate</returns>
-        public IEnumerable<LearningTask> GetFilteredTasks()
-        {
-            return _taskFilter != null ? AllTasks.Where(t => _taskFilter(t)) : AllTasks;
-        }
-
-        /// <summary>
-        /// Process tasks using custom delegate and return tuple results
-        /// </summary>
-        /// <param name="task">Task to process</param>
-        /// <returns>Processing result tuple</returns>
-        public (bool success, string message, DateTime processedAt) ProcessTaskWithDelegate(LearningTask task)
-        {
-            return _taskProcessor?.Invoke(task) ?? (false, "No processor available", DateTime.Now);
-        }
-
-        /// <summary>
-        /// Calculate statistics using custom delegate
-        /// </summary>
-        /// <returns>Statistics tuple</returns>
-        public (int completed, int total, double percentage) CalculateStatisticsWithDelegate()
-        {
-            return _statisticsCalculator?.Invoke(AllTasks) ?? (0, 0, 0);
-        }
-
-        /// <summary>
-        /// Rank suggestions using custom delegate
-        /// </summary>
-        /// <param name="suggestion">Suggestion to rank</param>
-        /// <returns>Ranking result tuple</returns>
-        public (double score, string reason) RankSuggestionWithDelegate(Suggestion suggestion)
-        {
-            return _suggestionRanker?.Invoke(suggestion, AllTasks) ?? (0, "No ranker available");
-        }
-
-        /// <summary>
-        /// Track progress using custom delegate
-        /// </summary>
-        /// <returns>Progress tracking result tuple</returns>
-        public (string message, bool goalAchieved) TrackProgressWithDelegate()
-        {
-            var (completed, _, _, _) = GetWeeklyProgress();
-            var weeklyGoal = CurrentUser.WeeklyGoal;
-            return _progressTracker?.Invoke(completed, AllTasks.Count, weeklyGoal) ?? ("No tracker available", false);
-        }
-
         #endregion
-
-        // Store delegate instances for reuse
-        private TaskFilter? _taskFilter;
-        private TaskProcessor? _taskProcessor;
-        private StatisticsCalculator? _statisticsCalculator;
-        private SuggestionRanker? _suggestionRanker;
-        private ProgressTracker? _progressTracker;
 
         /// <summary>
         /// Update the task distribution chart with visual progress bars
@@ -991,7 +867,7 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Example method demonstrating tuple deconstruction and custom delegates
+        /// Example method demonstrating tuple deconstruction and modern C# features
         /// This shows practical usage of the modern C# features
         /// </summary>
         private async Task DemonstrateModernFeatures()
@@ -999,11 +875,6 @@ namespace SharpScheduler
             // Tuple deconstruction example
             var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
             var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();
-
-            // Custom delegate usage examples
-            var filteredTasks = GetFilteredTasks();
-            var statsResult = CalculateStatisticsWithDelegate();
-            var progressResult = TrackProgressWithDelegate();
 
             // Demonstrate SuggestionService tuple methods
             var analytics = await _suggestionService.GetSuggestionAnalyticsAsync();
@@ -1033,7 +904,7 @@ namespace SharpScheduler
                 - Goal Status: {(goalAchieved ? "Achieved" : "In Progress")}
                 """;
 
-            // This demonstrates the power of tuples and custom delegates in real scenarios
+            // This demonstrates the power of tuples and async methods in real scenarios
         }
 
         private async void AnalyzeWithModernFeatures_Click(object sender, RoutedEventArgs e)
@@ -1074,9 +945,9 @@ namespace SharpScheduler
                     
                     This analysis uses modern C# features:
                     ✅ Tuple return types and deconstruction
-                    ✅ Custom delegates for data processing
                     ✅ Advanced LINQ with pattern matching
                     ✅ Async/await for responsive UI
+                    ✅ ObservableCollection data binding
                     """;
 
                 MessageBox.Show(message, "Modern C# Features Analysis",

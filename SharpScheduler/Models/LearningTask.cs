@@ -105,10 +105,9 @@ namespace SharpScheduler.Models
         {
             return (Title, ScheduledDate, IsCompleted);
         }
-    }
-
-    public enum TopicLevel
+    }    public enum TopicLevel
     {
+        Beginner,
         Intermediate,
         Advanced
     }
