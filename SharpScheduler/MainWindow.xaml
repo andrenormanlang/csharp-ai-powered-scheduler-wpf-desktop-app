@@ -4,13 +4,16 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:SharpScheduler"
+    xmlns:converters="clr-namespace:SharpScheduler.Converters"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="Sharp Scheduler - Learning Progress Tracker"
     Width="1200"
     Height="700"
     WindowStartupLocation="CenterScreen"
-    mc:Ignorable="d">
-    <Window.Resources>
+    mc:Ignorable="d">    <Window.Resources>
+        <converters:NullToBoolConverter x:Key="NullToBoolConverter" />
+        <converters:CompletionToBrushConverter x:Key="CompletionToBrushConverter" />
+        
         <Style TargetType="Button">
             <Setter Property="Padding" Value="20,5" />
             <Setter Property="Margin" Value="0,0,10,0" />
@@ -37,6 +40,17 @@
                     <Setter Property="Background" Value="#2980b9" />
                 </Trigger>
             </Style.Triggers>
+        </Style>
+        
+        <!-- Task Item Style -->
+        <Style x:Key="TaskItemStyle" TargetType="Border">
+            <Setter Property="Background" Value="{Binding IsCompleted, Converter={StaticResource CompletionToBrushConverter}}" />
+            <Setter Property="BorderBrush" Value="#ddd" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Cursor" Value="Hand" />
         </Style>
     </Window.Resources>
     <DockPanel>
@@ -104,20 +118,19 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <!--  Controls for Week Navigation  -->
+                    </Grid.RowDefinitions>                    <!--  Controls for Week Navigation  -->
                     <StackPanel
                         Grid.Row="0"
                         Margin="0,0,0,10"
                         Orientation="Horizontal">
-                        <Button Margin="0,0,10,0" Content="Previous Week" />
+                        <Button Click="PreviousWeek_Click" Content="Previous Week" />
                         <TextBlock
                             VerticalAlignment="Center"
                             FontSize="16"
                             FontWeight="SemiBold"
-                            Text="Current Week" />
-                        <Button Margin="10,0,0,0" Content="Next Week" />
+                            Margin="10,0"
+                            Text="{Binding CurrentWeekDisplay}" />
+                        <Button Click="NextWeek_Click" Content="Next Week" />
                     </StackPanel>
 
                     <!--  Weekly Calendar Grid  -->
@@ -134,81 +147,163 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <!--  Day Headers  -->
+                        </Grid.ColumnDefinitions>                        <!--  Day Headers  -->
                         <TextBlock
                             Grid.Column="0"
                             HorizontalAlignment="Center"
                             FontWeight="Bold"
-                            Text="Monday" />
+                            Text="{Binding MondayHeader, StringFormat='Monday {0}'}" />
                         <TextBlock
                             Grid.Column="1"
                             HorizontalAlignment="Center"
                             FontWeight="Bold"
-                            Text="Tuesday" />
+                            Text="{Binding TuesdayHeader, StringFormat='Tuesday {0}'}" />
                         <TextBlock
                             Grid.Column="2"
                             HorizontalAlignment="Center"
                             FontWeight="Bold"
-                            Text="Wednesday" />
+                            Text="{Binding WednesdayHeader, StringFormat='Wednesday {0}'}" />
                         <TextBlock
                             Grid.Column="3"
                             HorizontalAlignment="Center"
                             FontWeight="Bold"
-                            Text="Thursday" />
+                            Text="{Binding ThursdayHeader, StringFormat='Thursday {0}'}" />
                         <TextBlock
                             Grid.Column="4"
                             HorizontalAlignment="Center"
                             FontWeight="Bold"
-                            Text="Friday" />
+                            Text="{Binding FridayHeader, StringFormat='Friday {0}'}" />
                         <TextBlock
                             Grid.Column="5"
                             HorizontalAlignment="Center"
                             FontWeight="Bold"
-                            Text="Saturday" />
+                            Text="{Binding SaturdayHeader, StringFormat='Saturday {0}'}" />
                         <TextBlock
                             Grid.Column="6"
                             HorizontalAlignment="Center"
                             FontWeight="Bold"
-                            Text="Sunday" />
+                            Text="{Binding SundayHeader, StringFormat='Sunday {0}'}" />
 
                         <!--  Day Content Panels  -->
                         <ListBox
                             Grid.Row="1"
                             Grid.Column="0"
                             Margin="2"
-                            ItemsSource="{Binding WeeklyTasks}" />
+                            ItemsSource="{Binding MondayTasks}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TaskItemStyle}" MouseLeftButtonUp="TaskItem_Click">
+                                        <StackPanel>
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                            <TextBlock FontSize="10" Text="{Binding Level}" />
+                                            <CheckBox IsChecked="{Binding IsCompleted}" Content="Completed" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                         <ListBox
                             Grid.Row="1"
                             Grid.Column="1"
                             Margin="2"
-                            ItemsSource="{Binding WeeklyTasks}" />
+                            ItemsSource="{Binding TuesdayTasks}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TaskItemStyle}" MouseLeftButtonUp="TaskItem_Click">
+                                        <StackPanel>
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                            <TextBlock FontSize="10" Text="{Binding Level}" />
+                                            <CheckBox IsChecked="{Binding IsCompleted}" Content="Completed" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                         <ListBox
                             Grid.Row="1"
                             Grid.Column="2"
                             Margin="2"
-                            ItemsSource="{Binding WeeklyTasks}" />
+                            ItemsSource="{Binding WednesdayTasks}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TaskItemStyle}" MouseLeftButtonUp="TaskItem_Click">
+                                        <StackPanel>
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                            <TextBlock FontSize="10" Text="{Binding Level}" />
+                                            <CheckBox IsChecked="{Binding IsCompleted}" Content="Completed" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                         <ListBox
                             Grid.Row="1"
                             Grid.Column="3"
                             Margin="2"
-                            ItemsSource="{Binding WeeklyTasks}" />
+                            ItemsSource="{Binding ThursdayTasks}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TaskItemStyle}" MouseLeftButtonUp="TaskItem_Click">
+                                        <StackPanel>
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                            <TextBlock FontSize="10" Text="{Binding Level}" />
+                                            <CheckBox IsChecked="{Binding IsCompleted}" Content="Completed" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                         <ListBox
                             Grid.Row="1"
                             Grid.Column="4"
                             Margin="2"
-                            ItemsSource="{Binding WeeklyTasks}" />
+                            ItemsSource="{Binding FridayTasks}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TaskItemStyle}" MouseLeftButtonUp="TaskItem_Click">
+                                        <StackPanel>
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                            <TextBlock FontSize="10" Text="{Binding Level}" />
+                                            <CheckBox IsChecked="{Binding IsCompleted}" Content="Completed" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                         <ListBox
                             Grid.Row="1"
                             Grid.Column="5"
                             Margin="2"
-                            ItemsSource="{Binding WeeklyTasks}" />
+                            ItemsSource="{Binding SaturdayTasks}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TaskItemStyle}" MouseLeftButtonUp="TaskItem_Click">
+                                        <StackPanel>
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                            <TextBlock FontSize="10" Text="{Binding Level}" />
+                                            <CheckBox IsChecked="{Binding IsCompleted}" Content="Completed" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                         <ListBox
                             Grid.Row="1"
                             Grid.Column="6"
                             Margin="2"
-                            ItemsSource="{Binding WeeklyTasks}" />
+                            ItemsSource="{Binding SundayTasks}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TaskItemStyle}" MouseLeftButtonUp="TaskItem_Click">
+                                        <StackPanel>
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                            <TextBlock FontSize="10" Text="{Binding Level}" />
+                                            <CheckBox IsChecked="{Binding IsCompleted}" Content="Completed" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </Grid>
                 </Grid>
             </TabItem>

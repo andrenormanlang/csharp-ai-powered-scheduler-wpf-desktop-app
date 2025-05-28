@@ -1,323 +1,148 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Windows;
-using System.Runtime.CompilerServices;
 using System.Linq;
-using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using Microsoft.Win32;
 using SharpScheduler.Models;
 using SharpScheduler.Services;
-using System.Windows.Controls;
-using System.IO;
-using Microsoft.Win32;
+using SharpScheduler.Views;
 
 namespace SharpScheduler
 {
     public partial class MainWindow : Window, INotifyPropertyChanged
     {
-        private DataService _dataService;
-        private bool _isDataDirty = false;
-        private string _currentFilePath = "applicationData.json";
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        // Observable collections for UI binding
-        public ObservableCollection<LearningTask> WeeklyTasks { get; } = new();
-        public ObservableCollection<LearningTask> AllTasks { get; } = new();
-
-        // Selected task for editing
-        private LearningTask? selectedTask;
-        public LearningTask? SelectedTask
-        {
-            get => selectedTask;
-            set
-            {
-                selectedTask = value;
-                OnPropertyChanged();
-            }
-        }
-
-        // User profile
-        private User currentUser;
-        public User CurrentUser
-        {
-            get => currentUser;
-            set
-            {
-                currentUser = value;
-                OnPropertyChanged();
-                _isDataDirty = true;
-            }
-        }
-
-        // Progress tracking
-        public int CompletedTasksCount => AllTasks.Count(t => t.IsCompleted);
-        public int PendingTasksCount => AllTasks.Count(t => !t.IsCompleted);
-        
-        public double CompletionPercentage => AllTasks.Any() 
-            ? (double)CompletedTasksCount / AllTasks.Count * 100 
-            : 0;
+        private readonly DataService _dataService;
+        private DateTime _currentWeekStart;
+        private ObservableCollection<LearningTask> _allTasks;
+        private LearningTask? _selectedTask;
+        private User _currentUser;
+        private string _currentFile = string.Empty;
 
         public MainWindow()
         {
             InitializeComponent();
-            
-            _dataService = new DataService(_currentFilePath);
-            currentUser = new User();
             DataContext = this;
-
-            // Call LoadApplicationDataAsync asynchronously but don't block the constructor
-            _ = LoadApplicationDataAsync();
-
-            // Register event handler for window closing
-            Closing += MainWindow_Closing;
+            _dataService = new DataService();
+            _currentWeekStart = GetStartOfWeek(DateTime.Today);
+            _allTasks = new ObservableCollection<LearningTask>();
+            _currentUser = new User();
+            LoadData();
         }
 
-        private async Task LoadApplicationDataAsync()
+        // Day Headers
+        public string MondayHeader => _currentWeekStart.ToString("MMM dd");
+        public string TuesdayHeader => _currentWeekStart.AddDays(1).ToString("MMM dd");
+        public string WednesdayHeader => _currentWeekStart.AddDays(2).ToString("MMM dd");
+        public string ThursdayHeader => _currentWeekStart.AddDays(3).ToString("MMM dd");
+        public string FridayHeader => _currentWeekStart.AddDays(4).ToString("MMM dd");
+        public string SaturdayHeader => _currentWeekStart.AddDays(5).ToString("MMM dd");
+        public string SundayHeader => _currentWeekStart.AddDays(6).ToString("MMM dd");
+
+        // Tasks by Day
+        public ObservableCollection<LearningTask> MondayTasks => new(GetTasksForDay(_currentWeekStart));
+        public ObservableCollection<LearningTask> TuesdayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(1)));
+        public ObservableCollection<LearningTask> WednesdayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(2)));
+        public ObservableCollection<LearningTask> ThursdayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(3)));
+        public ObservableCollection<LearningTask> FridayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(4)));
+        public ObservableCollection<LearningTask> SaturdayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(5)));
+        public ObservableCollection<LearningTask> SundayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(6)));
+
+        public string CurrentWeekDisplay => $"{_currentWeekStart:MMMM dd} - {_currentWeekStart.AddDays(6):MMMM dd, yyyy}";
+
+        public ObservableCollection<LearningTask> AllTasks
         {
-            try
+            get => _allTasks;
+            set
             {
-                if (_dataService.DataFileExists())
-                {
-                    var data = await _dataService.LoadDataAsync();
-                    if (data != null)
-                    {
-                        if (data.UserProfile != null)
-                        {
-                            CurrentUser = data.UserProfile;
-                        }
-
-                        AllTasks.Clear();
-                        foreach (var task in data.Tasks)
-                        {
-                            AllTasks.Add(task);
-                        }
-
-                        UpdateWeeklyTasks();
-                        OnPropertyChanged(nameof(CompletedTasksCount));
-                        OnPropertyChanged(nameof(PendingTasksCount));
-                        OnPropertyChanged(nameof(CompletionPercentage));
-                        
-                        _isDataDirty = false;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error loading application data: {ex.Message}", 
-                    "Data Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                _allTasks = value;
+                OnPropertyChanged(nameof(AllTasks));
+                UpdateAllDayProperties();
+                UpdateStatistics();
             }
         }
 
-        private async void MainWindow_Closing(object? sender, CancelEventArgs e)
+        public LearningTask? SelectedTask
         {
-            if (_isDataDirty)
+            get => _selectedTask;
+            set
             {
-                var result = MessageBox.Show("Do you want to save your changes before exiting?", 
-                    "Save Changes", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-                
-                if (result == MessageBoxResult.Cancel)
-                {
-                    e.Cancel = true;
-                    return;
-                }
-                
-                if (result == MessageBoxResult.Yes)
-                {
-                    try
-                    {
-                        await SaveApplicationDataAsync();
-                    }
-                    catch (Exception ex)
-                    {
-                        var saveError = MessageBox.Show($"Failed to save changes: {ex.Message}\nDo you want to exit anyway?",
-                            "Save Error", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-                        if (saveError == MessageBoxResult.No)
-                        {
-                            e.Cancel = true;
-                        }
-                    }
-                }
+                _selectedTask = value;
+                OnPropertyChanged(nameof(SelectedTask));
             }
         }
 
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        public User CurrentUser
         {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
-
-        private async void New_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isDataDirty)
+            get => _currentUser;
+            set
             {
-                var result = MessageBox.Show("Do you want to save your changes first?", 
-                    "Save Changes", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-                
-                if (result == MessageBoxResult.Cancel)
-                {
-                    return;
-                }
-                
-                if (result == MessageBoxResult.Yes)
-                {
-                    try
-                    {
-                        await SaveApplicationDataAsync();
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show($"Error saving file: {ex.Message}", 
-                            "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                        return;
-                    }
-                }
-            }
-
-            // Clear current data
-            AllTasks.Clear();
-            WeeklyTasks.Clear();
-            currentUser = new User();
-            OnPropertyChanged(nameof(CurrentUser));
-            _isDataDirty = false;
-            _currentFilePath = "applicationData.json";
-            _dataService = new DataService(_currentFilePath);
-        }
-
-        private async void Open_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isDataDirty)
-            {
-                var result = MessageBox.Show("Do you want to save your changes first?", 
-                    "Save Changes", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-                
-                if (result == MessageBoxResult.Cancel)
-                {
-                    return;
-                }
-                
-                if (result == MessageBoxResult.Yes)
-                {
-                    await SaveApplicationDataAsync();
-                }
-            }
-
-            var openFileDialog = new OpenFileDialog
-            {
-                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-                Title = "Open Schedule File"
-            };
-
-            if (openFileDialog.ShowDialog() == true)
-            {
-                try
-                {
-                    _currentFilePath = openFileDialog.FileName;
-                    _dataService = new DataService(_currentFilePath);
-                    await LoadApplicationDataAsync();
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Error opening file: {ex.Message}", 
-                        "Open Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
+                _currentUser = value;
+                OnPropertyChanged(nameof(CurrentUser));
             }
         }
 
-        private async void Save_Click(object sender, RoutedEventArgs e)
+        public double CompletionPercentage => AllTasks.Any() 
+            ? (double)AllTasks.Count(t => t.IsCompleted) / AllTasks.Count * 100 
+            : 0;
+
+        public int CompletedTasksCount => AllTasks.Count(t => t.IsCompleted);
+        public int PendingTasksCount => AllTasks.Count(t => !t.IsCompleted);
+
+        private IEnumerable<LearningTask> GetTasksForDay(DateTime date)
         {
-            try
-            {
-                await SaveApplicationDataAsync();
-                MessageBox.Show("File saved successfully!", "Save Successful", 
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error saving file: {ex.Message}", 
-                    "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            return AllTasks.Where(t => t.ScheduledDate.Date == date.Date).OrderBy(t => t.Title);
         }
 
-        private async void SaveAs_Click(object sender, RoutedEventArgs e)
+        private void UpdateAllDayProperties()
         {
-            var saveFileDialog = new SaveFileDialog
-            {
-                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-                Title = "Save Schedule As",
-                DefaultExt = "json"
-            };
-
-            if (saveFileDialog.ShowDialog() == true)
-            {
-                try
-                {
-                    _currentFilePath = saveFileDialog.FileName;
-                    _dataService = new DataService(_currentFilePath);
-                    await SaveApplicationDataAsync();
-                    MessageBox.Show("File saved successfully!", "Save Successful", 
-                        MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Error saving file: {ex.Message}", 
-                        "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-        }
-
-        private void Exit_Click(object sender, RoutedEventArgs e)
-        {
-            Close();
-        }
-
-        private void About_Click(object sender, RoutedEventArgs e)
-        {
-            MessageBox.Show(
-                "Sharp Scheduler - Learning Progress Tracker\n\n" +
-                "Version 1.0\n" +
-                "© 2023 Your Name\n\n" +
-                "A WPF application for tracking C# and .NET learning progress.\n" +
-                "Created as part of the C# Programming II course.",
-                "About Sharp Scheduler",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-        }
-
-        private void AddTask_Click(object sender, RoutedEventArgs e)
-        {
-            var newTask = new LearningTask();
-            AllTasks.Add(newTask);
-            SelectedTask = newTask;
-            UpdateWeeklyTasks();
-            _isDataDirty = true;
-        }
-
-        private void SaveTask_Click(object sender, RoutedEventArgs e)
-        {
-            if (SelectedTask == null) return;
+            OnPropertyChanged(nameof(MondayTasks));
+            OnPropertyChanged(nameof(TuesdayTasks));
+            OnPropertyChanged(nameof(WednesdayTasks));
+            OnPropertyChanged(nameof(ThursdayTasks));
+            OnPropertyChanged(nameof(FridayTasks));
+            OnPropertyChanged(nameof(SaturdayTasks));
+            OnPropertyChanged(nameof(SundayTasks));
             
-            UpdateWeeklyTasks();
+            OnPropertyChanged(nameof(MondayHeader));
+            OnPropertyChanged(nameof(TuesdayHeader));
+            OnPropertyChanged(nameof(WednesdayHeader));
+            OnPropertyChanged(nameof(ThursdayHeader));
+            OnPropertyChanged(nameof(FridayHeader));
+            OnPropertyChanged(nameof(SaturdayHeader));
+            OnPropertyChanged(nameof(SundayHeader));
+            
+            OnPropertyChanged(nameof(CurrentWeekDisplay));
+            UpdateStatistics(); // Also update statistics when day properties change
+        }
+
+        private void UpdateStatistics()
+        {
+            OnPropertyChanged(nameof(CompletionPercentage));
             OnPropertyChanged(nameof(CompletedTasksCount));
             OnPropertyChanged(nameof(PendingTasksCount));
-            OnPropertyChanged(nameof(CompletionPercentage));
-            
-            _isDataDirty = true;
         }
 
-        private void UpdateWeeklyTasks()
+        private async void LoadData()
         {
-            var startOfWeek = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
-            var endOfWeek = startOfWeek.AddDays(7);
-
-            WeeklyTasks.Clear();
-            foreach (var task in AllTasks.Where(t =>
-                t.ScheduledDate >= startOfWeek && t.ScheduledDate < endOfWeek))
+            try
             {
-                WeeklyTasks.Add(task);
+                var data = await _dataService.LoadDataAsync(!string.IsNullOrEmpty(_currentFile) ? _currentFile : null);
+                if (data.UserProfile != null)
+                    CurrentUser = data.UserProfile;
+                
+                AllTasks = new ObservableCollection<LearningTask>(data.Tasks);
+            }
+            catch (DataServiceException ex)
+            {
+                MessageBox.Show($"Error loading data: {ex.Message}", "Error", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        private async Task SaveApplicationDataAsync()
+        private async void SaveData()
         {
             try
             {
@@ -326,200 +151,209 @@ namespace SharpScheduler
                     UserProfile = CurrentUser,
                     Tasks = AllTasks.ToList()
                 };
-
-                await _dataService.SaveDataAsync(data);
-                _isDataDirty = false;
+                await _dataService.SaveDataAsync(data, !string.IsNullOrEmpty(_currentFile) ? _currentFile : null);
             }
-            catch (Exception ex)
+            catch (DataServiceException ex)
             {
-                MessageBox.Show($"Error saving application data: {ex.Message}", 
-                    "Data Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                throw; // Re-throw to let caller know save failed
+                MessageBox.Show($"Error saving data: {ex.Message}", "Error", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        private async void SaveProfile_Click(object sender, RoutedEventArgs e)
+        private DateTime GetStartOfWeek(DateTime date)
         {
-            _isDataDirty = true;
-            await SaveApplicationDataAsync();
-            MessageBox.Show("Profile saved successfully!", "Profile Saved", MessageBoxButton.OK, MessageBoxImage.Information);
+            int diff = (7 + (date.DayOfWeek - DayOfWeek.Monday)) % 7;
+            return date.AddDays(-1 * diff).Date;
+        }        private void PreviousWeek_Click(object sender, RoutedEventArgs e)
+        {
+            _currentWeekStart = _currentWeekStart.AddDays(-7);
+            UpdateAllDayProperties();
         }
 
-        private async void SaveData_Click(object sender, RoutedEventArgs e)
+        private void NextWeek_Click(object sender, RoutedEventArgs e)
         {
-            try
+            _currentWeekStart = _currentWeekStart.AddDays(7);
+            UpdateAllDayProperties();
+        }
+
+        private void TaskItem_Click(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is FrameworkElement element && element.DataContext is LearningTask task)
             {
-                await SaveApplicationDataAsync();
-                MessageBox.Show("All data saved successfully!", "Data Saved", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error saving data: {ex.Message}", 
-                    "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                var detailsWindow = new TaskDetailsWindow(task);
+                if (detailsWindow.ShowDialog() == true)
+                {
+                    if (detailsWindow.IsDeleted)
+                    {
+                        AllTasks.Remove(task);
+                    }
+                    SaveData();
+                    UpdateAllDayProperties();
+                }
             }
         }
 
-        private async void CreateSampleData_Click(object sender, RoutedEventArgs e)
+        private void New_Click(object sender, RoutedEventArgs e)
         {
-            // Create sample user
-            currentUser = new User
+            if (MessageBox.Show("Create a new schedule? This will clear all current data.", 
+                "Confirm New", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             {
-                Name = "Jane Doe",
-                Email = "jane.doe@example.com",
-                LearningGoals = "Master C# and .NET development for web and desktop applications."
+                AllTasks.Clear();
+                CurrentUser = new User();
+                _currentFile = string.Empty;
+                SaveData();
+            }
+        }
+
+        private void Open_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*"
             };
 
-            // Create sample tasks
-            AllTasks.Clear();
-            AllTasks.Add(new LearningTask("WPF Data Binding", "Learn about MVVM pattern and data binding in WPF", DateTime.Today.AddDays(1), TopicLevel.Intermediate));
-            AllTasks.Add(new LearningTask("C# Records", "Study the new record types in C# for immutable data", DateTime.Today, TopicLevel.Intermediate, true));
-            AllTasks.Add(new LearningTask("LINQ Advanced", "Master LINQ queries for complex data operations", DateTime.Today.AddDays(2), TopicLevel.Advanced));
-            AllTasks.Add(new LearningTask("Async Programming", "Learn about Task and async/await patterns", DateTime.Today.AddDays(3), TopicLevel.Advanced));
-            AllTasks.Add(new LearningTask("Entity Framework Core", "Database access using EF Core", DateTime.Today.AddDays(5), TopicLevel.Advanced));
-            AllTasks.Add(new LearningTask("ASP.NET Core MVC", "Web development with MVC pattern", DateTime.Today.AddDays(7), TopicLevel.Advanced));
-            AllTasks.Add(new LearningTask("Azure Services", "Cloud storage and deployment options", DateTime.Today.AddDays(10), TopicLevel.Advanced));
-            
-            // Update UI
-            UpdateWeeklyTasks();
-            OnPropertyChanged(nameof(CompletedTasksCount));
-            OnPropertyChanged(nameof(PendingTasksCount));
-            OnPropertyChanged(nameof(CompletionPercentage));
-            OnPropertyChanged(nameof(CurrentUser));
-            
-            // Save the sample data
-            await SaveApplicationDataAsync();
-            
-            MessageBox.Show("Sample data created and saved!", "Sample Data", MessageBoxButton.OK, MessageBoxImage.Information);
-        }
-        
-        private async void LoadSampleData_Click(object sender, RoutedEventArgs e)
-        {
-            try
+            if (dialog.ShowDialog() == true)
             {
-                var openFileDialog = new OpenFileDialog
+                _currentFile = dialog.FileName;
+                LoadData();
+            }
+        }
+
+        private void Save_Click(object sender, RoutedEventArgs e)
+        {
+            SaveData();
+        }
+
+        private void SaveAs_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new SaveFileDialog
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*"
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                _currentFile = dialog.FileName;
+                SaveData();
+            }
+        }
+
+        private void Exit_Click(object sender, RoutedEventArgs e)
+        {
+            Close();
+        }
+
+        private void CreateSampleData_Click(object sender, RoutedEventArgs e)
+        {
+            // Instead of hardcoded sample tasks, we'll prompt to create an empty schedule
+            if (MessageBox.Show("Create a new empty schedule?", 
+                "New Schedule", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            {
+                AllTasks.Clear();
+                CurrentUser = new User();
+                
+                // Prompt to save the new empty schedule
+                var dialog = new SaveFileDialog
                 {
-                    Filter = "JSON files (*.json)|*.json",
-                    Title = "Select a sample data file"
+                    Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+                    Title = "Save New Schedule",
+                    FileName = "my_schedule.json"
                 };
-
-                if (openFileDialog.ShowDialog() == true)
+                
+                if (dialog.ShowDialog() == true)
                 {
-                    var data = await _dataService.LoadSampleDataAsync(openFileDialog.FileName);
-                    
-                    if (data != null)
-                    {
-                        if (data.UserProfile != null)
-                        {
-                            CurrentUser = data.UserProfile;
-                        }
-
-                        AllTasks.Clear();
-                        foreach (var task in data.Tasks)
-                        {
-                            AllTasks.Add(task);
-                        }
-
-                        UpdateWeeklyTasks();
-                        OnPropertyChanged(nameof(CompletedTasksCount));
-                        OnPropertyChanged(nameof(PendingTasksCount));
-                        OnPropertyChanged(nameof(CompletionPercentage));
-                        
-                        _isDataDirty = true;
-                        MessageBox.Show("Sample data loaded successfully!", "Sample Data", MessageBoxButton.OK, MessageBoxImage.Information);
-                    }
+                    _currentFile = dialog.FileName;
+                    SaveData();
+                    MessageBox.Show("New schedule created successfully!", "Success", 
+                        MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error loading sample data: {ex.Message}", 
-                    "Data Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-        
-        private async void LoadBasicSample_Click(object sender, RoutedEventArgs e)
+
+        private void LoadBasicSample_Click(object sender, RoutedEventArgs e)
         {
-            try
+            // Instead of loading hardcoded samples, let the user select a JSON file
+            var dialog = new OpenFileDialog
             {
-                string samplePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample-data.json");
-                if (!File.Exists(samplePath))
-                {
-                    MessageBox.Show("Sample data file not found. Please make sure 'sample-data.json' exists in the application directory.", 
-                        "File Not Found", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-                
-                var data = await _dataService.LoadSampleDataAsync(samplePath);
-                
-                if (data != null)
-                {
-                    if (data.UserProfile != null)
-                    {
-                        CurrentUser = data.UserProfile;
-                    }
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+                Title = "Open Basic Sample JSON File"
+            };
 
-                    AllTasks.Clear();
-                    foreach (var task in data.Tasks)
-                    {
-                        AllTasks.Add(task);
-                    }
-
-                    UpdateWeeklyTasks();
-                    OnPropertyChanged(nameof(CompletedTasksCount));
-                    OnPropertyChanged(nameof(PendingTasksCount));
-                    OnPropertyChanged(nameof(CompletionPercentage));
-                    
-                    _isDataDirty = true;
-                    MessageBox.Show("Basic sample data loaded successfully!", "Sample Data", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-            }
-            catch (Exception ex)
+            if (dialog.ShowDialog() == true)
             {
-                MessageBox.Show($"Error loading basic sample data: {ex.Message}", 
-                    "Data Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                _currentFile = dialog.FileName;
+                LoadData();
             }
         }
-        
-        private async void LoadAdvancedSample_Click(object sender, RoutedEventArgs e)
+
+        private void LoadAdvancedSample_Click(object sender, RoutedEventArgs e)
         {
-            try
+            // Instead of loading hardcoded samples, let the user select a JSON file
+            var dialog = new OpenFileDialog
             {
-                string samplePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "advanced-courses-data.json");
-                if (!File.Exists(samplePath))
-                {
-                    MessageBox.Show("Advanced sample data file not found. Please make sure 'advanced-courses-data.json' exists in the application directory.", 
-                        "File Not Found", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-                
-                var data = await _dataService.LoadSampleDataAsync(samplePath);
-                
-                if (data != null)
-                {
-                    if (data.UserProfile != null)
-                    {
-                        CurrentUser = data.UserProfile;
-                    }
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+                Title = "Open Advanced Sample JSON File"
+            };
 
-                    AllTasks.Clear();
-                    foreach (var task in data.Tasks)
-                    {
-                        AllTasks.Add(task);
-                    }
-
-                    UpdateWeeklyTasks();
-                    OnPropertyChanged(nameof(CompletedTasksCount));
-                    OnPropertyChanged(nameof(PendingTasksCount));
-                    OnPropertyChanged(nameof(CompletionPercentage));
-                    
-                    _isDataDirty = true;
-                    MessageBox.Show("Advanced course sample data loaded successfully!", "Sample Data", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-            }
-            catch (Exception ex)
+            if (dialog.ShowDialog() == true)
             {
-                MessageBox.Show($"Error loading advanced sample data: {ex.Message}", 
-                    "Data Load Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                _currentFile = dialog.FileName;
+                LoadData();
             }
+        }
+
+        private void LoadSampleData_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+                Title = "Open Custom Sample JSON File"
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                _currentFile = dialog.FileName;
+                LoadData();
+            }
+        }
+
+        private void About_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBox.Show("Sharp Scheduler - Learning Progress Tracker\nVersion 1.0\n\n" +
+                "A tool to help you track your learning progress and schedule your study tasks.",
+                "About Sharp Scheduler", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void AddTask_Click(object sender, RoutedEventArgs e)
+        {
+            var task = new LearningTask("New Task", "", DateTime.Today, TopicLevel.Intermediate);
+            var detailsWindow = new TaskDetailsWindow(task);
+            
+            if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
+            {
+                AllTasks.Add(task);
+                SaveData();
+            }
+        }
+
+        private void SaveTask_Click(object sender, RoutedEventArgs e)
+        {
+            UpdateAllDayProperties();
+            SaveData();
+        }
+
+        private void SaveProfile_Click(object sender, RoutedEventArgs e)
+        {
+            SaveData();
+            MessageBox.Show("Profile saved successfully!", "Success", 
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        protected virtual void OnPropertyChanged(string propertyName)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 }

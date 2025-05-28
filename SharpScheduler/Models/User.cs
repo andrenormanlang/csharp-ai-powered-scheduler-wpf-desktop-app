@@ -1,3 +1,5 @@
+using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -8,6 +10,7 @@ namespace SharpScheduler.Models
         private string name = string.Empty;
         private string email = string.Empty;
         private string learningGoals = string.Empty;
+        private ObservableCollection<LearningGoal> goals = new();
 
         public string Name
         {
@@ -35,6 +38,16 @@ namespace SharpScheduler.Models
             set
             {
                 learningGoals = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public ObservableCollection<LearningGoal> Goals
+        {
+            get => goals;
+            set
+            {
+                goals = value;
                 OnPropertyChanged();
             }
         }
