@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+
+namespace SharpScheduler.Models
+{
+    /// <summary>
+    /// Represents a learning topic suggestion with categorization and keywords
+    /// </summary>
+    public record Suggestion
+    {
+        public string Id { get; init; } = Guid.NewGuid().ToString();
+        public string Title { get; init; } = string.Empty;
+        public string Description { get; init; } = string.Empty;
+        public string Category { get; init; } = "General";
+        public List<string> Keywords { get; init; } = new();
+        public List<string> Prerequisites { get; init; } = new();
+        public TopicLevel Level { get; init; } = TopicLevel.Advanced;
+        public int Priority { get; init; } = 1; // 1-5 priority level
+        public int EstimatedDuration { get; init; } = 2; // Duration in hours
+        public bool IsActive { get; init; } = true;
+        public DateTime CreatedDate { get; init; } = DateTime.Now;
+
+        public Suggestion() { }
+
+        public Suggestion(string title, string description, string category = "General",
+            List<string>? keywords = null, TopicLevel level = TopicLevel.Advanced, int priority = 1)
+        {
+            Title = title;
+            Description = description;
+            Category = category;
+            Keywords = keywords ?? new List<string>();
+            Level = level;
+            Priority = priority;
+        }
+
+        /// <summary>
+        /// Converts a Suggestion to a LearningTask for scheduling
+        /// </summary>
+        /// <param name="scheduledDate">The date to schedule the task</param>
+        /// <returns>A new LearningTask based on this suggestion</returns>
+        public LearningTask ToLearningTask(DateTime scheduledDate)
+        {
+            return new LearningTask(Title, Description, scheduledDate, Level);
+        }
+
+        /// <summary>
+        /// Checks if this suggestion matches any of the provided keywords
+        /// </summary>
+        /// <param name="searchKeywords">Keywords to search for</param>
+        /// <returns>True if any keyword matches</returns>
+        public bool MatchesKeywords(params string[] searchKeywords)
+        {
+            if (searchKeywords == null || searchKeywords.Length == 0)
+                return false;
+
+            var allText = $"{Title} {Description} {Category} {string.Join(" ", Keywords)}";
+
+            return searchKeywords.Any(keyword =>
+                allText.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    /// <summary>
+    /// Container for suggestions data persistence
+    /// </summary>
+    public record SuggestionsData
+    {
+        public List<Suggestion> Suggestions { get; init; } = new();
+        public DateTime LastUpdated { get; init; } = DateTime.Now;
+        public string Version { get; init; } = "1.0";
+    }
+}

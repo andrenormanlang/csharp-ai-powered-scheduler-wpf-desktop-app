@@ -524,8 +524,7 @@
                         <Button Click="LoadSampleData_Click" Content="Load Custom Sample File" />
                     </StackPanel>
                 </StackPanel>            </TabItem>
-            
-            <TabItem Header="Suggestions">
+              <TabItem Header="Suggestions">
                 <Grid Margin="10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -593,6 +592,178 @@
                             Margin="15,0,0,0"
                             VerticalAlignment="Center"
                             Text="{Binding SuggestedTasks.Count, StringFormat='Showing {0} suggestions'}" />
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+            
+            <TabItem Header="Suggestion Management">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!--  Management Header  -->
+                    <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                        <TextBlock
+                            FontSize="18"
+                            FontWeight="SemiBold"
+                            Text="Suggestion Library Management" />
+                        <TextBlock
+                            Margin="0,5,0,0"
+                            Text="Manage your learning topic suggestions library. Add, edit, or remove suggestions to customize your learning experience." />
+                    </StackPanel>
+
+                    <!--  Search and Filter Controls  -->
+                    <Grid Grid.Row="1" Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        
+                        <TextBox Grid.Column="0" x:Name="SearchTextBox" 
+                                 Margin="0,0,10,0" 
+                                 Padding="8" 
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 Tag="Search suggestions..." />
+                        
+                        <ComboBox Grid.Column="1" x:Name="CategoryFilterComboBox" 
+                                  Width="150" 
+                                  Margin="0,0,10,0"
+                                  ItemsSource="{Binding AvailableCategories}"
+                                  SelectedItem="{Binding SelectedCategory}" />
+                        
+                        <Button Grid.Column="2" Content="🔍 Search" 
+                                Margin="0,0,10,0"
+                                Click="SearchSuggestions_Click" />
+                        
+                        <Button Grid.Column="3" Content="➕ Add New" 
+                                Background="#28a745"
+                                Click="AddNewSuggestion_Click" />
+                    </Grid>
+
+                    <!--  Suggestions Management List  -->
+                    <ListBox Grid.Row="2" x:Name="AllSuggestionsListBox" 
+                             ItemsSource="{Binding AllSuggestions}" 
+                             SelectedItem="{Binding SelectedSuggestionItem}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    Margin="5"
+                                    Padding="15"
+                                    Background="{Binding IsActive, Converter={StaticResource CompletionToBrushConverter}}"
+                                    BorderBrush="#dee2e6"
+                                    BorderThickness="1"
+                                    CornerRadius="5">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        
+                                        <StackPanel Grid.Column="0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock
+                                                    FontWeight="SemiBold"
+                                                    FontSize="14"
+                                                    Text="{Binding Title}" />
+                                                <TextBlock
+                                                    Margin="10,0,0,0"
+                                                    FontSize="12"
+                                                    FontStyle="Italic"
+                                                    Text="{Binding Category, StringFormat='[{0}]'}" />
+                                                <TextBlock
+                                                    Margin="10,0,0,0"
+                                                    FontSize="12"
+                                                    FontWeight="Bold"
+                                                    Text="{Binding Priority, StringFormat='Priority: {0}'}" />
+                                            </StackPanel>
+                                            <TextBlock
+                                                Margin="0,5,0,10"
+                                                Text="{Binding Description}"
+                                                TextWrapping="Wrap" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    Text="Level: " />
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    FontWeight="SemiBold"
+                                                    Text="{Binding Level}" />
+                                                <TextBlock
+                                                    Margin="15,0,0,0"
+                                                    FontSize="12"
+                                                    Text="Keywords: " />
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    FontStyle="Italic"
+                                                    Text="{Binding KeywordsDisplay}" />
+                                                <TextBlock
+                                                    Margin="15,0,0,0"
+                                                    FontSize="12"
+                                                    FontWeight="Bold"
+                                                    Foreground="{Binding IsActive, Converter={StaticResource CompletionToBrushConverter}}"
+                                                    Text="{Binding IsActive, StringFormat='Status: {0}'}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <Button
+                                                Margin="5"
+                                                Padding="8,3"
+                                                Background="#007bff"
+                                                Content="✏️ Edit"
+                                                Click="EditSuggestion_Click"
+                                                Tag="{Binding}" />
+                                            <Button
+                                                Margin="5"
+                                                Padding="8,3"
+                                                Background="#6c757d"
+                                                Content="{Binding IsActive, StringFormat='{}{0}', Converter={StaticResource NullToBoolConverter}}"
+                                                Click="ToggleSuggestionStatus_Click"
+                                                Tag="{Binding}" />
+                                            <Button
+                                                Margin="5"
+                                                Padding="8,3"
+                                                Background="#dc3545"
+                                                Content="🗑️ Delete"
+                                                Click="DeleteSuggestion_Click"
+                                                Tag="{Binding}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!--  Statistics and Actions  -->
+                    <StackPanel Grid.Row="3" Margin="0,20,0,0" Orientation="Horizontal">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Text="{Binding AllSuggestions.Count, StringFormat='Total: {0} suggestions'}" />
+                        <TextBlock
+                            Margin="20,0,0,0"
+                            VerticalAlignment="Center"
+                            Text="{Binding ActiveSuggestionsCount, StringFormat='Active: {0}'}" />
+                        <Button
+                            Margin="30,0,0,0"
+                            Background="#17a2b8"
+                            Content="🔄 Reload Library"
+                            Click="ReloadSuggestionLibrary_Click" />
+                        <Button
+                            Margin="10,0,0,0"
+                            Background="#6f42c1"
+                            Content="📤 Export Library"
+                            Click="ExportSuggestionLibrary_Click" />
+                        <Button
+                            Margin="10,0,0,0"
+                            Background="#fd7e14"
+                            Content="📥 Import Library"
+                            Click="ImportSuggestionLibrary_Click" />
                     </StackPanel>
                 </Grid>
             </TabItem>

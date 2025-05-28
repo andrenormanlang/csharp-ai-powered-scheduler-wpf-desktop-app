@@ -1,99 +1,174 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
 using SharpScheduler.Models;
 
 namespace SharpScheduler.Services
-{
-    /// <summary>
-    /// Static service that provides advanced topic suggestions based on completed tasks
-    /// </summary>
-    public static class SuggestionService
+{    /// <summary>
+     /// Service that manages learning topic suggestions integrated with application data
+     /// </summary>
+    public class SuggestionService
     {
-        private static readonly List<LearningTask> _advancedTopics = new()
+        private readonly DataService _dataService;
+        private readonly string? _customFilePath;
+        private readonly string _suggestionsLibraryPath;
+
+        public SuggestionService(DataService dataService, string? customFilePath = null)
         {
-            new("Advanced LINQ Operators", "Master complex LINQ operations like GroupJoin, Zip, and SelectMany for sophisticated data transformations.", DateTime.Today, TopicLevel.Advanced),
-            new("Custom Generic Constraints", "Learn how to create generic classes and methods with advanced constraints using where clauses.", DateTime.Today, TopicLevel.Advanced),
-            new("Parallel LINQ (PLINQ)", "Understand parallel execution of LINQ queries for performance optimization in multi-core systems.", DateTime.Today, TopicLevel.Advanced),
-            new("Advanced Delegate Patterns", "Explore func, action, predicate delegates and their applications in functional programming.", DateTime.Today, TopicLevel.Advanced),
-            new("Expression Trees", "Learn to build and manipulate expression trees for dynamic query generation and meta-programming.", DateTime.Today, TopicLevel.Advanced),
-            new("Custom Attributes & Reflection", "Create custom attributes and use reflection for runtime type inspection and dynamic programming.", DateTime.Today, TopicLevel.Advanced),
-            new("Memory Management & Spans", "Master Span<T>, Memory<T>, and advanced memory management techniques for high-performance applications.", DateTime.Today, TopicLevel.Advanced),
-            new("Advanced Async Patterns", "Learn about ValueTask, IAsyncEnumerable, channels, and advanced asynchronous programming patterns.", DateTime.Today, TopicLevel.Advanced),
-            new("Source Generators", "Understand and implement C# source generators for compile-time code generation.", DateTime.Today, TopicLevel.Advanced),
-            new("Advanced Collections", "Master ConcurrentDictionary, BlockingCollection, and custom collection implementations.", DateTime.Today, TopicLevel.Advanced),
-            new("Dependency Injection Patterns", "Learn advanced DI patterns, service lifetimes, and IoC container implementation.", DateTime.Today, TopicLevel.Advanced),
-            new("Performance Profiling", "Use profiling tools to identify bottlenecks and optimize application performance.", DateTime.Today, TopicLevel.Advanced),
-            new("Advanced Exception Handling", "Implement sophisticated error handling strategies with custom exceptions and recovery patterns.", DateTime.Today, TopicLevel.Advanced),
-            new("Interop and P/Invoke", "Learn to call native libraries and interact with unmanaged code safely.", DateTime.Today, TopicLevel.Advanced),
-            new("Advanced WPF Binding", "Master advanced data binding scenarios, custom binding sources, and binding performance optimization.", DateTime.Today, TopicLevel.Advanced),
-            new("WPF Custom Controls", "Create sophisticated custom controls with dependency properties and custom rendering.", DateTime.Today, TopicLevel.Advanced),
-            new("MVVM Advanced Patterns", "Implement advanced MVVM patterns with commanding, validation, and complex view models.", DateTime.Today, TopicLevel.Advanced),
-            new("Unit Testing Strategies", "Master advanced testing patterns including mocking, integration testing, and TDD.", DateTime.Today, TopicLevel.Advanced),
-            new("Design Pattern Implementation", "Implement complex design patterns like Command, Strategy, Observer, and Decorator.", DateTime.Today, TopicLevel.Advanced),
-            new("API Design Best Practices", "Learn to design clean, maintainable APIs with proper versioning and documentation.", DateTime.Today, TopicLevel.Advanced)
-        };
+            _dataService = dataService;
+            _customFilePath = customFilePath;
+
+            // Default to suggestions-library.json in the application directory
+            var appDir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? "";
+            _suggestionsLibraryPath = Path.Combine(appDir, "suggestions-library.json");
+
+            // If running in development, check for suggestions-library.json in project root
+            var projectRoot = Path.Combine(appDir, "..", "..", "..", "..", "suggestions-library.json");
+            if (File.Exists(projectRoot))
+            {
+                _suggestionsLibraryPath = Path.GetFullPath(projectRoot);
+            }
+        }        /// <summary>
+                 /// Loads suggestions from application data only (does not auto-import from external library)
+                 /// </summary>
+        public async Task<List<Suggestion>> LoadSuggestionsAsync()
+        {
+            try
+            {
+                var appData = await _dataService.LoadDataAsync(_customFilePath);                // Return only the suggestions that exist in the application data
+                // Don't auto-load from external library to ensure app starts with empty list
+                return appData.Suggestions;
+            }
+            catch (Exception ex)
+            {
+                throw new DataServiceException($"Failed to load suggestions: {ex.Message}", ex);
+            }
+        }
 
         /// <summary>
-        /// Gets suggestions for advanced topics based on completed tasks
+        /// Attempts to load suggestions from external library file
         /// </summary>
-        /// <param name="completedTasks">List of completed learning tasks</param>
-        /// <returns>List of suggested advanced learning tasks</returns>
-        public static List<LearningTask> GetSuggestions(List<LearningTask> completedTasks)
+        private async Task<(bool Success, List<Suggestion> Suggestions)> TryLoadSuggestionsFromLibraryAsync()
         {
+            try
+            {
+                if (!File.Exists(_suggestionsLibraryPath))
+                {
+                    return (false, new List<Suggestion>());
+                }
+
+                var jsonContent = await File.ReadAllTextAsync(_suggestionsLibraryPath);
+                var libraryData = JsonSerializer.Deserialize<SuggestionsLibrary>(jsonContent, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+                if (libraryData?.Suggestions == null)
+                {
+                    return (false, new List<Suggestion>());
+                }
+
+                return (true, libraryData.Suggestions);
+            }
+            catch (Exception)
+            {
+                // If loading from external library fails, return empty list
+                // This ensures the application continues to work even without external suggestions
+                return (false, new List<Suggestion>());
+            }
+        }
+
+        /// <summary>
+        /// Saves suggestions back to application data
+        /// </summary>
+        public async Task SaveSuggestionsAsync(List<Suggestion> suggestions)
+        {
+            try
+            {
+                var appData = await _dataService.LoadDataAsync(_customFilePath);
+                appData.Suggestions = suggestions;
+                appData.LastUpdated = DateTime.Now;
+                await _dataService.SaveDataAsync(appData, _customFilePath);
+            }
+            catch (Exception ex)
+            {
+                throw new DataServiceException($"Failed to save suggestions: {ex.Message}", ex);
+            }
+        }        /// <summary>
+                 /// Gets intelligent suggestions based on completed tasks
+                 /// </summary>
+        public async Task<List<LearningTask>> GetSuggestionsAsync(List<LearningTask>? completedTasks = null)
+        {
+            var allSuggestions = await LoadSuggestionsAsync();
+            var activeSuggestions = allSuggestions.Where(s => s.IsActive).ToList();
+
             if (completedTasks == null || !completedTasks.Any())
             {
-                // Return basic suggestions if no tasks completed
-                return _advancedTopics.Take(5).ToList();
+                // Return top priority suggestions if no tasks completed
+                return activeSuggestions
+                    .OrderByDescending(s => s.Priority)
+                    .Take(5)
+                    .Select(s => s.ToLearningTask(DateTime.Today.AddDays(1)))
+                    .ToList();
             }
 
             var completedTopics = completedTasks.Where(t => t.IsCompleted).ToList();
-            var suggestions = new List<LearningTask>();
+            var suggestions = new List<Suggestion>();
 
-            // Analyze completed tasks and suggest relevant advanced topics
+            // Analyze completed tasks and suggest relevant topics
             if (HasCompletedTopic(completedTopics, "generic", "collection"))
             {
-                suggestions.AddRange(_advancedTopics.Where(t => 
-                    t.Title.Contains("Generic") || t.Title.Contains("Collections") || t.Title.Contains("LINQ")));
+                suggestions.AddRange(activeSuggestions.Where(s =>
+                    s.MatchesKeywords("generic", "collections", "linq")));
             }
 
             if (HasCompletedTopic(completedTopics, "delegate", "event"))
             {
-                suggestions.AddRange(_advancedTopics.Where(t => 
-                    t.Title.Contains("Delegate") || t.Title.Contains("Expression")));
+                suggestions.AddRange(activeSuggestions.Where(s =>
+                    s.MatchesKeywords("delegates", "expressions", "events")));
             }
 
             if (HasCompletedTopic(completedTopics, "async", "task"))
             {
-                suggestions.AddRange(_advancedTopics.Where(t => 
-                    t.Title.Contains("Async") || t.Title.Contains("Parallel")));
+                suggestions.AddRange(activeSuggestions.Where(s =>
+                    s.MatchesKeywords("async", "parallel", "tasks")));
             }
 
             if (HasCompletedTopic(completedTopics, "wpf", "binding", "mvvm"))
             {
-                suggestions.AddRange(_advancedTopics.Where(t => 
-                    t.Title.Contains("WPF") || t.Title.Contains("MVVM")));
+                suggestions.AddRange(activeSuggestions.Where(s =>
+                    s.MatchesKeywords("wpf", "mvvm", "xaml")));
             }
 
             if (HasCompletedTopic(completedTopics, "exception", "error"))
             {
-                suggestions.AddRange(_advancedTopics.Where(t => 
-                    t.Title.Contains("Exception") || t.Title.Contains("Performance")));
+                suggestions.AddRange(activeSuggestions.Where(s =>
+                    s.MatchesKeywords("exceptions", "error", "testing")));
             }
 
-            // Remove duplicates and limit to reasonable number
-            var uniqueSuggestions = suggestions.Distinct().Take(8).ToList();
+            // Remove duplicates and order by priority
+            var uniqueSuggestions = suggestions
+                .Distinct()
+                .OrderByDescending(s => s.Priority)
+                .Take(8)
+                .ToList();
 
-            // If we don't have enough suggestions, add some general advanced topics
+            // If we don't have enough suggestions, add some general high-priority topics
             if (uniqueSuggestions.Count < 5)
             {
-                var generalSuggestions = _advancedTopics
-                    .Where(t => !uniqueSuggestions.Contains(t))
+                var generalSuggestions = activeSuggestions
+                    .Where(s => !uniqueSuggestions.Contains(s))
+                    .OrderByDescending(s => s.Priority)
                     .Take(5 - uniqueSuggestions.Count);
                 uniqueSuggestions.AddRange(generalSuggestions);
             }
 
-            return uniqueSuggestions;
+            return uniqueSuggestions
+                .Select(s => s.ToLearningTask(DateTime.Today.AddDays(1)))
+                .ToList();
         }
 
         /// <summary>
@@ -101,21 +176,222 @@ namespace SharpScheduler.Services
         /// </summary>
         private static bool HasCompletedTopic(List<LearningTask> completedTasks, params string[] keywords)
         {
-            return completedTasks.Any(task => 
-                keywords.Any(keyword => 
+            return completedTasks.Any(task =>
+                keywords.Any(keyword =>
                     task.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
                     task.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase)));
+        }        /// <summary>
+                 /// Gets a random suggestion for motivation
+                 /// </summary>
+        public async Task<LearningTask?> GetRandomSuggestionAsync()
+        {
+            var allSuggestions = await LoadSuggestionsAsync();
+            var activeSuggestions = allSuggestions.Where(s => s.IsActive).ToList();
+
+            if (!activeSuggestions.Any())
+            {
+                // Return null if no suggestions are available
+                return null;
+            }
+
+            var random = new Random();
+            var index = random.Next(activeSuggestions.Count);
+            return activeSuggestions[index].ToLearningTask(DateTime.Today.AddDays(1));
+        }
+
+        // CRUD Operations
+
+        /// <summary>
+        /// Gets all active suggestions
+        /// </summary>
+        public async Task<List<Suggestion>> GetAllSuggestionsAsync()
+        {
+            var allSuggestions = await LoadSuggestionsAsync();
+            return allSuggestions.Where(s => s.IsActive).ToList();
         }
 
         /// <summary>
-        /// Gets a random suggestion for motivation
+        /// Gets suggestions by category
         /// </summary>
-        /// <returns>A random advanced learning task</returns>
-        public static LearningTask GetRandomSuggestion()
+        public async Task<List<Suggestion>> GetSuggestionsByCategoryAsync(string category)
         {
-            var random = new Random();
-            var index = random.Next(_advancedTopics.Count);
-            return _advancedTopics[index];
+            var allSuggestions = await LoadSuggestionsAsync();
+            return allSuggestions
+                .Where(s => s.IsActive && s.Category.Equals(category, StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
+
+        /// <summary>
+        /// Searches suggestions by keywords
+        /// </summary>
+        public async Task<List<Suggestion>> SearchSuggestionsAsync(params string[] keywords)
+        {
+            var allSuggestions = await LoadSuggestionsAsync();
+            return allSuggestions
+                .Where(s => s.IsActive && s.MatchesKeywords(keywords))
+                .OrderByDescending(s => s.Priority)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Adds a new suggestion
+        /// </summary>
+        public async Task<Suggestion> AddSuggestionAsync(Suggestion suggestion)
+        {
+            var allSuggestions = await LoadSuggestionsAsync();
+            var newSuggestion = suggestion with { Id = Guid.NewGuid().ToString() };
+            allSuggestions.Add(newSuggestion);
+            await SaveSuggestionsAsync(allSuggestions);
+            return newSuggestion;
+        }
+
+        /// <summary>
+        /// Updates an existing suggestion
+        /// </summary>
+        public async Task<Suggestion?> UpdateSuggestionAsync(string id, Suggestion updatedSuggestion)
+        {
+            var allSuggestions = await LoadSuggestionsAsync();
+            var index = allSuggestions.FindIndex(s => s.Id == id);
+
+            if (index == -1)
+                return null;
+
+            var updated = updatedSuggestion with { Id = id };
+            allSuggestions[index] = updated;
+            await SaveSuggestionsAsync(allSuggestions);
+            return updated;
+        }
+
+        /// <summary>
+        /// Soft deletes a suggestion (sets IsActive to false)
+        /// </summary>
+        public async Task<bool> DeleteSuggestionAsync(string id)
+        {
+            var allSuggestions = await LoadSuggestionsAsync();
+            var index = allSuggestions.FindIndex(s => s.Id == id);
+
+            if (index == -1)
+                return false;
+
+            var updated = allSuggestions[index] with { IsActive = false };
+            allSuggestions[index] = updated;
+            await SaveSuggestionsAsync(allSuggestions);
+            return true;
+        }
+
+        /// <summary>
+        /// Permanently removes a suggestion from the data
+        /// </summary>
+        public async Task<bool> RemoveSuggestionAsync(string id)
+        {
+            var allSuggestions = await LoadSuggestionsAsync();
+            var removed = allSuggestions.RemoveAll(s => s.Id == id) > 0;
+
+            if (!removed)
+                return false;
+
+            await SaveSuggestionsAsync(allSuggestions);
+            return true;
+        }
+
+        /// <summary>
+        /// Gets all available categories
+        /// </summary>
+        public async Task<List<string>> GetCategoriesAsync()
+        {
+            var allSuggestions = await LoadSuggestionsAsync();
+            return allSuggestions
+                .Where(s => s.IsActive)
+                .Select(s => s.Category)
+                .Distinct()
+                .OrderBy(c => c)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Exports suggestions to a JSON file
+        /// </summary>
+        public async Task ExportSuggestionsAsync(string filePath)
+        {
+            try
+            {
+                var allSuggestions = await LoadSuggestionsAsync();
+                var library = new SuggestionsLibrary
+                {
+                    Version = "1.0",
+                    Description = "Exported suggestion library from SharpScheduler",
+                    LastUpdated = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    Suggestions = allSuggestions
+                };
+
+                var options = new JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                };
+
+                var jsonContent = JsonSerializer.Serialize(library, options);
+                await File.WriteAllTextAsync(filePath, jsonContent);
+            }
+            catch (Exception ex)
+            {
+                throw new DataServiceException($"Failed to export suggestions: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Imports suggestions from a JSON file
+        /// </summary>
+        public async Task ImportSuggestionsAsync(string filePath)
+        {
+            try
+            {
+                if (!File.Exists(filePath))
+                {
+                    throw new FileNotFoundException($"Import file not found: {filePath}");
+                }
+
+                var jsonContent = await File.ReadAllTextAsync(filePath);
+                var library = JsonSerializer.Deserialize<SuggestionsLibrary>(jsonContent, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+                if (library?.Suggestions == null || !library.Suggestions.Any())
+                {
+                    throw new InvalidOperationException("Import file contains no valid suggestions");
+                }
+
+                // Load existing suggestions
+                var existingSuggestions = await LoadSuggestionsAsync();
+                var existingIds = existingSuggestions.Select(s => s.Id).ToHashSet();
+
+                // Add new suggestions (skip duplicates)
+                var newSuggestions = library.Suggestions
+                    .Where(s => !existingIds.Contains(s.Id))
+                    .ToList();
+
+                if (newSuggestions.Any())
+                {
+                    existingSuggestions.AddRange(newSuggestions);
+                    await SaveSuggestionsAsync(existingSuggestions);
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new DataServiceException($"Failed to import suggestions: {ex.Message}", ex);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Model for external suggestions library JSON file
+    /// </summary>
+    public class SuggestionsLibrary
+    {
+        public string Version { get; set; } = "1.0";
+        public string Description { get; set; } = "";
+        public string LastUpdated { get; set; } = "";
+        public List<Suggestion> Suggestions { get; set; } = new();
     }
 }

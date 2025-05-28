@@ -15,17 +15,18 @@ namespace SharpScheduler.Services
             string appDataPath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "SharpScheduler");
-            
+
             if (!Directory.Exists(appDataPath))
                 Directory.CreateDirectory(appDataPath);
 
             _dataFilePath = Path.Combine(appDataPath, "data.json");
-        }        public async Task<ApplicationData> LoadDataAsync(string? customPath = null)
+        }
+        public async Task<ApplicationData> LoadDataAsync(string? customPath = null)
         {
             try
             {
                 string filePath = !string.IsNullOrEmpty(customPath) ? customPath : _dataFilePath;
-                
+
                 if (!File.Exists(filePath))
                     return new ApplicationData();
 
@@ -41,12 +42,13 @@ namespace SharpScheduler.Services
             {
                 throw new DataServiceException($"Failed to load application data: {ex.Message}", ex);
             }
-        }        public async Task SaveDataAsync(ApplicationData data, string? customPath = null)
+        }
+        public async Task SaveDataAsync(ApplicationData data, string? customPath = null)
         {
             try
             {
                 string filePath = !string.IsNullOrEmpty(customPath) ? customPath : _dataFilePath;
-                
+
                 var options = new JsonSerializerOptions { WriteIndented = true };
                 string jsonData = JsonSerializer.Serialize(data, options);
                 await File.WriteAllTextAsync(filePath, jsonData);

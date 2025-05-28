@@ -16,6 +16,7 @@ namespace SharpScheduler
     public partial class MainWindow : Window, INotifyPropertyChanged
     {
         private readonly DataService _dataService;
+        private readonly SuggestionService _suggestionService;
         private DateTime _currentWeekStart;
         private ObservableCollection<LearningTask> _allTasks;
         private ObservableCollection<LearningTask> _suggestedTasks;
@@ -23,17 +24,25 @@ namespace SharpScheduler
         private User _currentUser;
         private string _currentFile = string.Empty;
 
+        // Suggestion Management Properties
+        private ObservableCollection<Suggestion> _allSuggestions = new();
+        private Suggestion? _selectedSuggestionItem;
+        private string _searchText = "";
+        private string _selectedCategory = "";
+        private ObservableCollection<string> _availableCategories = new();
+
         public MainWindow()
         {
             InitializeComponent();
             DataContext = this;
             _dataService = new DataService();
+            _suggestionService = new SuggestionService(_dataService);
             _currentWeekStart = GetStartOfWeek(DateTime.Today);
             _allTasks = new ObservableCollection<LearningTask>();
             _suggestedTasks = new ObservableCollection<LearningTask>();
             _currentUser = new User();
             LoadData();
-            RefreshSuggestions();
+            _ = RefreshSuggestionsAsync();
         }
 
         // Day Headers
@@ -55,7 +64,7 @@ namespace SharpScheduler
         public ObservableCollection<LearningTask> SundayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(6)));
 
         public string CurrentWeekDisplay => $"{_currentWeekStart:MMMM dd} - {_currentWeekStart.AddDays(6):MMMM dd, yyyy}";
-        
+
         public ObservableCollection<LearningTask> AllTasks
         {
             get => _allTasks;
@@ -99,12 +108,66 @@ namespace SharpScheduler
             }
         }
 
-        public double CompletionPercentage => AllTasks.Any() 
-            ? (double)AllTasks.Count(t => t.IsCompleted) / AllTasks.Count * 100 
+        public double CompletionPercentage => AllTasks.Any()
+            ? (double)AllTasks.Count(t => t.IsCompleted) / AllTasks.Count * 100
             : 0;
 
         public int CompletedTasksCount => AllTasks.Count(t => t.IsCompleted);
         public int PendingTasksCount => AllTasks.Count(t => !t.IsCompleted);
+
+        // Suggestion Management Properties
+        public ObservableCollection<Suggestion> AllSuggestions
+        {
+            get => _allSuggestions;
+            set
+            {
+                _allSuggestions = value;
+                OnPropertyChanged(nameof(AllSuggestions));
+                UpdateSuggestionStatistics();
+            }
+        }
+
+        public Suggestion? SelectedSuggestionItem
+        {
+            get => _selectedSuggestionItem;
+            set
+            {
+                _selectedSuggestionItem = value;
+                OnPropertyChanged(nameof(SelectedSuggestionItem));
+            }
+        }
+
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                _searchText = value;
+                OnPropertyChanged(nameof(SearchText));
+            }
+        }
+
+        public string SelectedCategory
+        {
+            get => _selectedCategory;
+            set
+            {
+                _selectedCategory = value;
+                OnPropertyChanged(nameof(SelectedCategory));
+            }
+        }
+
+        public ObservableCollection<string> AvailableCategories
+        {
+            get => _availableCategories;
+            set
+            {
+                _availableCategories = value;
+                OnPropertyChanged(nameof(AvailableCategories));
+            }
+        }
+
+        public int ActiveSuggestionsCount => AllSuggestions.Count(s => s.IsActive);
 
         private IEnumerable<LearningTask> GetTasksForDay(DateTime date)
         {
@@ -120,7 +183,7 @@ namespace SharpScheduler
             OnPropertyChanged(nameof(FridayTasks));
             OnPropertyChanged(nameof(SaturdayTasks));
             OnPropertyChanged(nameof(SundayTasks));
-            
+
             OnPropertyChanged(nameof(MondayHeader));
             OnPropertyChanged(nameof(TuesdayHeader));
             OnPropertyChanged(nameof(WednesdayHeader));
@@ -128,7 +191,7 @@ namespace SharpScheduler
             OnPropertyChanged(nameof(FridayHeader));
             OnPropertyChanged(nameof(SaturdayHeader));
             OnPropertyChanged(nameof(SundayHeader));
-            
+
             OnPropertyChanged(nameof(CurrentWeekDisplay));
             UpdateStatistics(); // Also update statistics when day properties change
         }
@@ -140,6 +203,32 @@ namespace SharpScheduler
             OnPropertyChanged(nameof(PendingTasksCount));
         }
 
+        private void UpdateSuggestionStatistics()
+        {
+            OnPropertyChanged(nameof(ActiveSuggestionsCount));
+            // Update available categories
+            var categories = AllSuggestions.Select(s => s.Category).Distinct().OrderBy(c => c).ToList();
+            categories.Insert(0, "All Categories");
+            AvailableCategories = new ObservableCollection<string>(categories);
+        }
+
+        private async Task RefreshSuggestionsAsync()
+        {
+            try
+            {
+                if (AllSuggestions.Any())
+                {
+                    var suggestions = await _suggestionService.GetSuggestionsAsync(AllTasks.ToList());
+                    SuggestedTasks = new ObservableCollection<LearningTask>(suggestions);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load suggestions: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
         private async void LoadData()
         {
             try
@@ -147,12 +236,16 @@ namespace SharpScheduler
                 var data = await _dataService.LoadDataAsync(!string.IsNullOrEmpty(_currentFile) ? _currentFile : null);
                 if (data.UserProfile != null)
                     CurrentUser = data.UserProfile;
-                
+
                 AllTasks = new ObservableCollection<LearningTask>(data.Tasks);
+
+                // Start with empty suggestions list - don't auto-load from data file
+                // Users can manually load suggestions via the suggestion management tab
+                AllSuggestions = new ObservableCollection<Suggestion>();
             }
             catch (DataServiceException ex)
             {
-                MessageBox.Show($"Error loading data: {ex.Message}", "Error", 
+                MessageBox.Show($"Error loading data: {ex.Message}", "Error",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -164,22 +257,24 @@ namespace SharpScheduler
                 var data = new ApplicationData
                 {
                     UserProfile = CurrentUser,
-                    Tasks = AllTasks.ToList()
+                    Tasks = AllTasks.ToList(),
+                    Suggestions = AllSuggestions.ToList()
                 };
                 await _dataService.SaveDataAsync(data, !string.IsNullOrEmpty(_currentFile) ? _currentFile : null);
             }
             catch (DataServiceException ex)
             {
-                MessageBox.Show($"Error saving data: {ex.Message}", "Error", 
+                MessageBox.Show($"Error saving data: {ex.Message}", "Error",
                     MessageBoxButton.OK, MessageBoxImage.Error);
-            }        }
-        
+            }
+        }
+
         private DateTime GetStartOfWeek(DateTime date)
         {
             int diff = (7 + (date.DayOfWeek - DayOfWeek.Monday)) % 7;
             return date.AddDays(-1 * diff).Date;
         }
-        
+
         private void PreviousWeek_Click(object sender, RoutedEventArgs e)
         {
             _currentWeekStart = _currentWeekStart.AddDays(-7);
@@ -211,7 +306,7 @@ namespace SharpScheduler
 
         private void New_Click(object sender, RoutedEventArgs e)
         {
-            if (MessageBox.Show("Create a new schedule? This will clear all current data.", 
+            if (MessageBox.Show("Create a new schedule? This will clear all current data.",
                 "Confirm New", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             {
                 AllTasks.Clear();
@@ -262,12 +357,12 @@ namespace SharpScheduler
         private void CreateSampleData_Click(object sender, RoutedEventArgs e)
         {
             // Instead of hardcoded sample tasks, we'll prompt to create an empty schedule
-            if (MessageBox.Show("Create a new empty schedule?", 
+            if (MessageBox.Show("Create a new empty schedule?",
                 "New Schedule", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             {
                 AllTasks.Clear();
                 CurrentUser = new User();
-                
+
                 // Prompt to save the new empty schedule
                 var dialog = new SaveFileDialog
                 {
@@ -275,12 +370,12 @@ namespace SharpScheduler
                     Title = "Save New Schedule",
                     FileName = "my_schedule.json"
                 };
-                
+
                 if (dialog.ShowDialog() == true)
                 {
                     _currentFile = dialog.FileName;
                     SaveData();
-                    MessageBox.Show("New schedule created successfully!", "Success", 
+                    MessageBox.Show("New schedule created successfully!", "Success",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
@@ -344,7 +439,7 @@ namespace SharpScheduler
         {
             var task = new LearningTask("New Task", "", DateTime.Today, TopicLevel.Intermediate);
             var detailsWindow = new TaskDetailsWindow(task);
-            
+
             if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
             {
                 AllTasks.Add(task);
@@ -355,15 +450,16 @@ namespace SharpScheduler
         private void SaveTask_Click(object sender, RoutedEventArgs e)
         {
             UpdateAllDayProperties();
-            SaveData();        }
-        
+            SaveData();
+        }
+
         private void SaveProfile_Click(object sender, RoutedEventArgs e)
         {
             SaveData();
-            MessageBox.Show("Profile saved successfully!", "Success", 
+            MessageBox.Show("Profile saved successfully!", "Success",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
-        
+
         public event PropertyChangedEventHandler? PropertyChanged;
 
         protected virtual void OnPropertyChanged(string propertyName)
@@ -373,13 +469,12 @@ namespace SharpScheduler
 
         private void RefreshSuggestions()
         {
-            var suggestions = SuggestionService.GetSuggestions(AllTasks.ToList());
-            SuggestedTasks = new ObservableCollection<LearningTask>(suggestions);
+            _ = RefreshSuggestionsAsync(); // Fire and forget for synchronous callers
         }
 
-        private void RefreshSuggestions_Click(object sender, RoutedEventArgs e)
+        private async void RefreshSuggestions_Click(object sender, RoutedEventArgs e)
         {
-            RefreshSuggestions();
+            await RefreshSuggestionsAsync();
         }
 
         private void AddSuggestedTask_Click(object sender, RoutedEventArgs e)
@@ -400,6 +495,224 @@ namespace SharpScheduler
                     AllTasks.Add(newTask);
                     SaveData();
                     RefreshSuggestions(); // Refresh suggestions after adding
+                }
+            }
+        }
+
+        // Suggestion Management Event Handlers
+        private void SearchSuggestions_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                List<Suggestion> filteredSuggestions;
+
+                if (string.IsNullOrWhiteSpace(SearchText))
+                {
+                    // No search text, use all suggestions
+                    filteredSuggestions = AllSuggestions.ToList();
+                }
+                else
+                {
+                    // Search by keywords - simple text matching for now
+                    var searchTerms = SearchText.ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    filteredSuggestions = AllSuggestions.Where(s =>
+                        searchTerms.Any(term =>
+                            s.Title.ToLower().Contains(term) ||
+                            s.Description.ToLower().Contains(term) ||
+                            s.Keywords.Any(k => k.ToLower().Contains(term))
+                        )).ToList();
+                }
+
+                // Apply category filter if specified
+                var category = SelectedCategory == "All Categories" ? null : SelectedCategory;
+                if (!string.IsNullOrEmpty(category))
+                {
+                    filteredSuggestions = filteredSuggestions
+                        .Where(s => s.Category.Equals(category, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                }
+
+                AllSuggestions = new ObservableCollection<Suggestion>(filteredSuggestions);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to search suggestions: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private async void AddNewSuggestion_Click(object sender, RoutedEventArgs e)
+        {
+            var existingCategories = AllSuggestions.Select(s => s.Category).Distinct();
+            var detailsWindow = new SuggestionDetailsWindow(null, existingCategories);
+
+            if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
+            {
+                try
+                {
+                    await _suggestionService.AddSuggestionAsync(detailsWindow.ResultSuggestion);
+                    // Reload data to get the updated suggestions
+                    LoadData();
+                    MessageBox.Show("Suggestion added successfully!", "Success",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to add suggestion: {ex.Message}", "Error",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
+        private async void EditSuggestion_Click(object sender, RoutedEventArgs e)
+        {
+            if (SelectedSuggestionItem == null)
+            {
+                MessageBox.Show("Please select a suggestion to edit.", "No Selection",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var existingCategories = AllSuggestions.Select(s => s.Category).Distinct();
+            var detailsWindow = new SuggestionDetailsWindow(SelectedSuggestionItem, existingCategories);
+
+            if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
+            {
+                try
+                {
+                    await _suggestionService.UpdateSuggestionAsync(detailsWindow.ResultSuggestion.Id, detailsWindow.ResultSuggestion);
+                    // Reload data to get the updated suggestions
+                    LoadData();
+                    MessageBox.Show("Suggestion updated successfully!", "Success",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to update suggestion: {ex.Message}", "Error",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
+        private async void ToggleSuggestionStatus_Click(object sender, RoutedEventArgs e)
+        {
+            if (SelectedSuggestionItem == null)
+            {
+                MessageBox.Show("Please select a suggestion to toggle.", "No Selection",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                var updatedSuggestion = SelectedSuggestionItem with { IsActive = !SelectedSuggestionItem.IsActive };
+                await _suggestionService.UpdateSuggestionAsync(updatedSuggestion.Id, updatedSuggestion);
+                // Reload data to get the updated suggestions
+                LoadData();
+                MessageBox.Show($"Suggestion {(updatedSuggestion.IsActive ? "activated" : "deactivated")} successfully!", "Success",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to toggle suggestion status: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async void DeleteSuggestion_Click(object sender, RoutedEventArgs e)
+        {
+            if (SelectedSuggestionItem == null)
+            {
+                MessageBox.Show("Please select a suggestion to delete.", "No Selection",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var result = MessageBox.Show($"Are you sure you want to delete the suggestion '{SelectedSuggestionItem.Title}'?",
+                "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+            if (result == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    await _suggestionService.RemoveSuggestionAsync(SelectedSuggestionItem.Id);
+                    // Reload data to get the updated suggestions
+                    LoadData();
+                    MessageBox.Show("Suggestion deleted successfully!", "Success",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to delete suggestion: {ex.Message}", "Error",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
+        private async void ReloadSuggestionLibrary_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // Load suggestions from application data
+                var suggestions = await _suggestionService.LoadSuggestionsAsync();
+                AllSuggestions = new ObservableCollection<Suggestion>(suggestions);
+                MessageBox.Show("Suggestions reloaded from user data!", "Success",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to reload suggestions: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async void ExportSuggestionLibrary_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new SaveFileDialog
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+                Title = "Export Suggestions",
+                FileName = "my_suggestions.json"
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                try
+                {
+                    await _suggestionService.ExportSuggestionsAsync(dialog.FileName);
+                    MessageBox.Show("Suggestions exported successfully!", "Success",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to export suggestions: {ex.Message}", "Error",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
+        private async void ImportSuggestionLibrary_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+                Title = "Import Suggestions"
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                try
+                {
+                    await _suggestionService.ImportSuggestionsAsync(dialog.FileName);
+                    // Reload data to get the imported suggestions
+                    LoadData();
+                    MessageBox.Show("Suggestions imported successfully!", "Success",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to import suggestions: {ex.Message}", "Error",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }
