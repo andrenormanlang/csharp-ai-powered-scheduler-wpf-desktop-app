@@ -639,38 +639,39 @@ namespace SharpScheduler
         }
 
         // Suggestion Management Event Handlers
-        private void SearchSuggestions_Click(object sender, RoutedEventArgs e)
+        private async void SearchSuggestions_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                List<Suggestion> filteredSuggestions;
+                // Always start by loading the full list of suggestions
+                var allSuggestions = await _suggestionService.LoadSuggestionsAsync();
+                var filteredSuggestions = new List<Suggestion>(allSuggestions);
 
-                if (string.IsNullOrWhiteSpace(SearchText))
-                {
-                    // No search text, use all suggestions
-                    filteredSuggestions = AllSuggestions.ToList();
-                }
-                else
-                {
-                    // Search by keywords - simple text matching for now
-                    var searchTerms = SearchText.ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    filteredSuggestions = AllSuggestions.Where(s =>
-                        searchTerms.Any(term =>
-                            s.Title.ToLower().Contains(term) ||
-                            s.Description.ToLower().Contains(term) ||
-                            s.Keywords.Any(k => k.ToLower().Contains(term))
-                        )).ToList();
-                }
-
-                // Apply category filter if specified
-                var category = SelectedCategory == "All Categories" ? null : SelectedCategory;
-                if (!string.IsNullOrEmpty(category))
+                // Apply filters in sequence
+                // 1. Filter by category first (if not "All Categories")
+                if (!string.IsNullOrWhiteSpace(SelectedCategory) && SelectedCategory != "All Categories")
                 {
                     filteredSuggestions = filteredSuggestions
-                        .Where(s => s.Category.Equals(category, StringComparison.OrdinalIgnoreCase))
+                        .Where(s => s.Category.Equals(SelectedCategory, StringComparison.OrdinalIgnoreCase))
                         .ToList();
                 }
 
+                // 2. Then apply search text filter if present
+                if (!string.IsNullOrWhiteSpace(SearchText))
+                {
+                    var searchTerms = SearchText.ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    filteredSuggestions = filteredSuggestions
+                        .Where(s => searchTerms.Any(term =>
+                            s.Title.ToLower().Contains(term) ||
+                            s.Description.ToLower().Contains(term) ||
+                            s.Keywords.Any(k => k.ToLower().Contains(term))))
+                        .ToList();
+                }
+
+                // 3. Sort the results by Title for consistency
+                filteredSuggestions = filteredSuggestions.OrderBy(s => s.Title).ToList();
+
+                // Update the UI collection
                 AllSuggestions = new ObservableCollection<Suggestion>(filteredSuggestions);
             }
             catch (Exception ex)

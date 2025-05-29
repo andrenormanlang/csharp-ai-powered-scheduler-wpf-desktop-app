@@ -11,10 +11,10 @@
     Title="Sharp Scheduler - Learning Progress Tracker"
     Width="1200"
     Height="700"
-    WindowStartupLocation="CenterScreen"
-    mc:Ignorable="d"><Window.Resources>
+    WindowStartupLocation="CenterScreen"    mc:Ignorable="d"><Window.Resources>
         <converters:NullToBoolConverter x:Key="NullToBoolConverter" />
         <converters:CompletionToBrushConverter x:Key="CompletionToBrushConverter" />
+        <converters:PrerequisitesToStringConverter x:Key="PrerequisitesToStringConverter" />
         
         <Style TargetType="Button">
             <Setter Property="Padding" Value="20,5" />
@@ -630,80 +630,81 @@
                     <!--  Suggestions Management List  -->
                     <ListBox Grid.Row="2" x:Name="AllSuggestionsListBox" 
                              ItemsSource="{Binding AllSuggestions}" 
-                             SelectedItem="{Binding SelectedSuggestionItem}">
+                             SelectedItem="{Binding SelectedSuggestionItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
-                            <DataTemplate>                                <Border
+                            <DataTemplate>
+                                <Border
                                     Margin="5"
                                     Padding="15"
                                     Background="#f8f9fa"
                                     BorderBrush="#dee2e6"
                                     BorderThickness="1"
-                                    CornerRadius="5">
+                                    CornerRadius="5"
+                                    HorizontalAlignment="Stretch"
+                                    Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBoxItem}}">
                                     <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         
-                                        <StackPanel Grid.Column="0">                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock
-                                                    FontWeight="SemiBold"
-                                                    FontSize="14"
-                                                    Text="{Binding Title}" />
-                                                <TextBlock
-                                                    Margin="10,0,0,0"
-                                                    FontSize="12"
-                                                    FontStyle="Italic"
-                                                    Text="{Binding Category, StringFormat='[{0}]'}" />
-                                                <TextBlock
-                                                    Margin="10,0,0,0"
-                                                    FontSize="12"
-                                                    FontWeight="Bold"
-                                                    Text="{Binding PriorityDisplay}" />
+                                        <!-- Title & Category -->
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,5">
+                                            <TextBlock FontWeight="SemiBold" FontSize="14" Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Margin="10,0,0,0" FontSize="12" FontStyle="Italic" Text="{Binding Category, StringFormat='[{0}]'}" />
+                                        </StackPanel>
+
+                                        <!-- Description -->
+                                        <TextBlock Grid.Row="1" Grid.Column="0" 
+                                                 Text="{Binding Description}" 
+                                                 TextWrapping="Wrap" 
+                                                 Margin="0,0,0,8"/>
+
+                                        <!-- Prerequisites -->
+                                        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,8">
+                                            <TextBlock FontSize="12" FontWeight="SemiBold" Text="Prerequisites:" />
+                                            <TextBlock FontSize="12" 
+                                                     Margin="10,4,0,0" 
+                                                     TextWrapping="Wrap"
+                                                     Text="{Binding Prerequisites, Converter={StaticResource PrerequisitesToStringConverter}}" />
+                                        </StackPanel>
+
+                                        <!-- Level and Keywords -->
+                                        <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,5">
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                                <TextBlock FontSize="12" Text="Level: " />
+                                                <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding Level}" />
                                             </StackPanel>
-                                            <TextBlock
-                                                Margin="0,5,0,10"
-                                                Text="{Binding Description}"
-                                                TextWrapping="Wrap" />
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock
-                                                    FontSize="12"
-                                                    Text="Level: " />
-                                                <TextBlock
-                                                    FontSize="12"
-                                                    FontWeight="SemiBold"
-                                                    Text="{Binding Level}" />                                                <TextBlock
-                                                    Margin="15,0,0,0"
-                                                    FontSize="12"
-                                                    Text="Keywords: " />
-                                                <TextBlock
-                                                    FontSize="12"
-                                                    FontStyle="Italic"
-                                                    Text="{Binding KeywordsDisplay}" />
+                                                <TextBlock FontSize="12" Text="Keywords: " />
+                                                <TextBlock FontSize="12" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding KeywordsDisplay}" />
                                             </StackPanel>
                                         </StackPanel>
-                                                          <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                            <Button
-                                                Margin="5"
-                                                Padding="8,3"
-                                                Background="#28a745"
-                                                Content="📅 Add to Calendar"
-                                                Click="AddSuggestionToCalendar_Click"
-                                                Tag="{Binding}" />
-                                            <Button
-                                Margin="5"
-                                Padding="8,3"
-                                Background="#007bff"
-                                Content="✏️ Edit"
-                                Click="EditSuggestion_Click"
-                                Tag="{Binding}" />
-                                            <Button
-                                Margin="5"
-                                Padding="8,3"
-                                Background="#dc3545"
-                                Content="🗑️ Delete"
-                                Click="DeleteSuggestion_Click"
-                                Tag="{Binding}" />
+
+                                        <!-- Action Buttons -->
+                                        <StackPanel Grid.Row="0" Grid.RowSpan="4" Grid.Column="1" 
+                                                  Margin="10,0,0,0"
+                                                  VerticalAlignment="Center">
+                                            <Button Margin="0,2" Padding="8,3" Background="#28a745"
+                                                    Content="📅 Add to Calendar"
+                                                    Click="AddSuggestionToCalendar_Click"
+                                                    Tag="{Binding}" />
+                                            <Button Margin="0,2" Padding="8,3" Background="#007bff"
+                                                    Content="✏️ Edit"
+                                                    Click="EditSuggestion_Click"
+                                                    Tag="{Binding}" />
+                                            <Button Margin="0,2" Padding="8,3" Background="#dc3545"
+                                                    Content="🗑️ Delete"
+                                                    Click="DeleteSuggestion_Click"
+                                                    Tag="{Binding}" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
