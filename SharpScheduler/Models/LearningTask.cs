@@ -43,7 +43,6 @@ namespace SharpScheduler.Models
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Description)));
             }
         }
-
         public DateTime ScheduledDate
         {
             get => scheduledDate;
@@ -51,6 +50,7 @@ namespace SharpScheduler.Models
             {
                 scheduledDate = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ScheduledDate)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanBeCompleted)));
             }
         }
 
@@ -75,6 +75,12 @@ namespace SharpScheduler.Models
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
+
+        /// <summary>
+        /// Determines if the task can be completed based on its scheduled date
+        /// Tasks can only be completed on or after their scheduled date
+        /// </summary>
+        public bool CanBeCompleted => ScheduledDate.Date <= DateTime.Today;
 
         // ISchedulable implementation with unique ID
         public string Id { get; init; } = Guid.NewGuid().ToString();
@@ -105,7 +111,8 @@ namespace SharpScheduler.Models
         {
             return (Title, ScheduledDate, IsCompleted);
         }
-    }    public enum TopicLevel
+    }
+    public enum TopicLevel
     {
         Beginner,
         Intermediate,

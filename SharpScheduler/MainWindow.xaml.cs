@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
@@ -76,7 +77,22 @@ namespace SharpScheduler
             get => _allTasks;
             set
             {
+                // Unsubscribe from old collection's PropertyChanged events
+                if (_allTasks != null)
+                {
+                    UnsubscribeFromTaskEvents(_allTasks);
+                    _allTasks.CollectionChanged -= AllTasks_CollectionChanged;
+                }
+
                 _allTasks = value;
+
+                // Subscribe to new collection's PropertyChanged events
+                if (_allTasks != null)
+                {
+                    SubscribeToTaskEvents(_allTasks);
+                    _allTasks.CollectionChanged += AllTasks_CollectionChanged;
+                }
+
                 OnPropertyChanged(nameof(AllTasks));
                 UpdateAllDayProperties();
                 UpdateStatistics();
@@ -325,6 +341,76 @@ namespace SharpScheduler
             categories.Insert(0, "All Categories");
             AvailableCategories = new ObservableCollection<string>(categories);
         }
+
+        #region Real-time Progress Updates
+
+        /// <summary>
+        /// Subscribe to PropertyChanged events for all tasks in the collection
+        /// </summary>
+        private void SubscribeToTaskEvents(IEnumerable<LearningTask> tasks)
+        {
+            foreach (var task in tasks)
+            {
+                task.PropertyChanged += Task_PropertyChanged;
+            }
+        }
+
+        /// <summary>
+        /// Unsubscribe from PropertyChanged events for all tasks in the collection
+        /// </summary>
+        private void UnsubscribeFromTaskEvents(IEnumerable<LearningTask> tasks)
+        {
+            foreach (var task in tasks)
+            {
+                task.PropertyChanged -= Task_PropertyChanged;
+            }
+        }
+
+        /// <summary>
+        /// Handle task property changes to trigger real-time progress updates
+        /// </summary>
+        private void Task_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            // Only update progress when IsCompleted property changes
+            if (e.PropertyName == nameof(LearningTask.IsCompleted))
+            {
+                // Update all progress-related properties immediately
+                UpdateStatistics();
+                UpdateAllDayProperties();
+                RefreshWeeksWithTasks();
+            }
+        }
+
+        /// <summary>
+        /// Handle collection changes to subscribe/unsubscribe from task events
+        /// </summary>
+        private void AllTasks_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            // Unsubscribe from removed items
+            if (e.OldItems != null)
+            {
+                foreach (LearningTask task in e.OldItems)
+                {
+                    task.PropertyChanged -= Task_PropertyChanged;
+                }
+            }
+
+            // Subscribe to new items
+            if (e.NewItems != null)
+            {
+                foreach (LearningTask task in e.NewItems)
+                {
+                    task.PropertyChanged += Task_PropertyChanged;
+                }
+            }
+
+            // Update progress when collection changes
+            UpdateStatistics();
+            UpdateAllDayProperties();
+            RefreshWeeksWithTasks();
+        }
+
+        #endregion
 
         #region Modern C# Features - Tuples and Custom Delegates
 
@@ -1073,6 +1159,80 @@ namespace SharpScheduler
             finally
             {
                 Mouse.OverrideCursor = null;
+            }
+        }
+
+        /// <summary>
+        /// Handles CheckBox Checked event to validate future task completion and show user message
+        /// </summary>
+        private void CheckBox_Checked(object sender, RoutedEventArgs e)
+        {
+            if (sender is CheckBox checkBox && checkBox.DataContext is LearningTask task)
+            {
+                // Check if this is a future task
+                if (!task.CanBeCompleted)
+                {
+                    // Prevent the change and show message
+                    checkBox.IsChecked = false;
+
+                    MessageBox.Show(
+                        $"You cannot mark this task as completed yet.\n\n" +
+                        $"Task: {task.Title}\n" +
+                        $"Scheduled Date: {task.ScheduledDate:dddd, MMMM dd, yyyy}\n\n" +
+                        $"Tasks can only be completed on or after their scheduled date.",
+                        "Future Task",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                }
+                else
+                {
+                    // Valid completion - update the task
+                    task.IsCompleted = true;
+                }
+
+                // Prevent the event from bubbling up to the Border (which would open task details)
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>
+        /// Handles CheckBox Unchecked event to update task completion status
+        /// </summary>
+        private void CheckBox_Unchecked(object sender, RoutedEventArgs e)
+        {
+            if (sender is CheckBox checkBox && checkBox.DataContext is LearningTask task)
+            {
+                // Update the task completion status
+                task.IsCompleted = false;
+
+                // Prevent the event from bubbling up to the Border (which would open task details)
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>
+        /// Handles PreviewMouseDown on CheckBox container to show validation message for disabled checkboxes
+        /// </summary>
+        private void CheckBoxContainer_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is Border border && border.DataContext is LearningTask task)
+            {
+                // Check if this is a future task that cannot be completed
+                if (!task.CanBeCompleted)
+                {
+                    MessageBox.Show(
+                        $"You cannot mark this task as completed yet.\n\n" +
+                        $"Task: {task.Title}\n" +
+                        $"Scheduled Date: {task.ScheduledDate:dddd, MMMM dd, yyyy}\n\n" +
+                        $"Tasks can only be completed on or after their scheduled date.",
+                        "Future Task",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+
+                    // Prevent the event from bubbling up
+                    e.Handled = true;
+                }
+                // If the task can be completed, allow the click to pass through to the checkbox
             }
         }
 
