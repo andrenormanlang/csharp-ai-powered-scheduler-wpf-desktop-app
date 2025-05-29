@@ -32,6 +32,11 @@ namespace SharpScheduler
         private string _selectedCategory = "";
         private ObservableCollection<string> _availableCategories = new();
 
+        // Enhanced Week Navigation Properties
+        private ObservableCollection<WeekSummary> _weeksWithTasks = new();
+        private WeekSummary? _selectedWeekSummary;
+        private string _weekSearchText = "";
+
         public MainWindow()
         {
             InitializeComponent();
@@ -236,7 +241,41 @@ namespace SharpScheduler
             }
         }
 
+        // Enhanced Week Navigation Properties
+        public ObservableCollection<WeekSummary> WeeksWithTasks
+        {
+            get => _weeksWithTasks;
+            set
+            {
+                _weeksWithTasks = value;
+                OnPropertyChanged(nameof(WeeksWithTasks));
+            }
+        }
 
+        public WeekSummary? SelectedWeekSummary
+        {
+            get => _selectedWeekSummary;
+            set
+            {
+                _selectedWeekSummary = value;
+                OnPropertyChanged(nameof(SelectedWeekSummary));
+                if (value != null)
+                {
+                    NavigateToWeek(value.WeekStart);
+                }
+            }
+        }
+
+        public string WeekSearchText
+        {
+            get => _weekSearchText;
+            set
+            {
+                _weekSearchText = value;
+                OnPropertyChanged(nameof(WeekSearchText));
+                FilterWeeksWithTasks();
+            }
+        }
 
         private IEnumerable<LearningTask> GetTasksForDay(DateTime date)
         {
@@ -263,6 +302,7 @@ namespace SharpScheduler
 
             OnPropertyChanged(nameof(CurrentWeekDisplay));
             UpdateStatistics(); // Also update statistics when day properties change
+            RefreshWeeksWithTasks(); // Refresh week navigation list
         }
 
         private void UpdateStatistics()
@@ -383,6 +423,7 @@ namespace SharpScheduler
                     CurrentUser = data.UserProfile;
 
                 AllTasks = new ObservableCollection<LearningTask>(data.Tasks);
+                RefreshWeeksWithTasks(); // Initialize week search
 
                 // Only load suggestions if user has explicitly opened a file
                 // For default app data (startup), start with empty suggestions list
@@ -439,6 +480,76 @@ namespace SharpScheduler
         {
             _currentWeekStart = _currentWeekStart.AddDays(7);
             UpdateAllDayProperties();
+        }
+
+        private void Today_Click(object sender, RoutedEventArgs e)
+        {
+            _currentWeekStart = GetStartOfWeek(DateTime.Today);
+            UpdateAllDayProperties();
+        }
+
+        // Enhanced Week Navigation Methods
+        private void NavigateToWeek(DateTime weekStart)
+        {
+            _currentWeekStart = weekStart;
+            UpdateAllDayProperties();
+        }
+
+        private void FilterWeeksWithTasks()
+        {
+            var filteredWeeks = GetAllWeeksWithTasks();
+
+            if (!string.IsNullOrWhiteSpace(WeekSearchText))
+            {
+                var searchTerms = WeekSearchText.ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                filteredWeeks = filteredWeeks.Where(w =>
+                    searchTerms.Any(term =>
+                        w.WeekDisplay.ToLower().Contains(term) ||
+                        w.TaskTitles.Any(title => title.ToLower().Contains(term))
+                    )).ToList();
+            }
+
+            WeeksWithTasks = new ObservableCollection<WeekSummary>(filteredWeeks);
+        }
+
+        private List<WeekSummary> GetAllWeeksWithTasks()
+        {
+            var weekSummaries = new List<WeekSummary>();
+
+            if (!AllTasks.Any()) return weekSummaries;
+
+            var tasksByWeek = AllTasks
+                .GroupBy(t => GetStartOfWeek(t.ScheduledDate))
+                .OrderBy(g => g.Key)
+                .ToList();
+
+            foreach (var weekGroup in tasksByWeek)
+            {
+                var weekStart = weekGroup.Key;
+                var tasks = weekGroup.ToList();
+                var completedTasks = tasks.Where(t => t.IsCompleted).ToList();
+
+                var summary = new WeekSummary
+                {
+                    WeekStart = weekStart,
+                    WeekDisplay = $"{weekStart:MMM dd} - {weekStart.AddDays(6):MMM dd, yyyy}",
+                    TaskCount = tasks.Count,
+                    CompletedCount = completedTasks.Count,
+                    CompletionPercentage = tasks.Count > 0 ? (double)completedTasks.Count / tasks.Count * 100 : 0,
+                    TaskTitles = tasks.Select(t => t.Title).ToList(),
+                    TaskSummary = string.Join(", ", tasks.Take(3).Select(t => t.Title)) +
+                                 (tasks.Count > 3 ? $", +{tasks.Count - 3} more" : "")
+                };
+
+                weekSummaries.Add(summary);
+            }
+
+            return weekSummaries;
+        }
+
+        private void RefreshWeeksWithTasks()
+        {
+            FilterWeeksWithTasks();
         }
 
         private async void TaskItem_Click(object sender, MouseButtonEventArgs e)

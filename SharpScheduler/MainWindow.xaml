@@ -11,7 +11,9 @@
     Title="Sharp Scheduler - Learning Progress Tracker"
     Width="1200"
     Height="700"
-    WindowStartupLocation="CenterScreen"    mc:Ignorable="d"><Window.Resources>
+    WindowStartupLocation="CenterScreen"
+    mc:Ignorable="d">
+    <Window.Resources>
         <converters:NullToBoolConverter x:Key="NullToBoolConverter" />
         <converters:CompletionToBrushConverter x:Key="CompletionToBrushConverter" />
         <converters:PrerequisitesToStringConverter x:Key="PrerequisitesToStringConverter" />
@@ -79,7 +81,8 @@
                         <TextBlock FontSize="16" Text="📥" />
                     </MenuItem.Icon>
                 </MenuItem>
-                <Separator />                <MenuItem Click="Exit_Click" Header="E_xit" />
+                <Separator />
+                <MenuItem Click="Exit_Click" Header="E_xit" />
             </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Click="About_Click" Header="_About" />
@@ -109,40 +112,124 @@
         <TabControl Margin="10">
             <TabItem Header="Weekly Schedule">
                 <Grid Margin="10">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>                    <!--  Controls for Week Navigation  -->
-                    <StackPanel
-                        Grid.Row="0"
-                        Margin="0,0,0,10"
-                        Orientation="Horizontal">
-                        <Button Click="PreviousWeek_Click" Content="Previous Week" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="16"
-                            FontWeight="SemiBold"
-                            Margin="10,0"
-                            Text="{Binding CurrentWeekDisplay}" />
-                        <Button Click="NextWeek_Click" Content="Next Week" />
-                    </StackPanel>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
 
-                    <!--  Weekly Calendar Grid  -->
-                    <Grid Grid.Row="1">
+                    <!-- Week Search Panel -->
+                    <Border Grid.Column="0" 
+                           BorderBrush="#dee2e6" 
+                           BorderThickness="1" 
+                           CornerRadius="5" 
+                           Margin="0,0,10,0">
+                        <StackPanel Margin="10">
+                            <TextBlock Text="Find Weeks" 
+                                     FontSize="16" 
+                                     FontWeight="SemiBold" 
+                                     Margin="0,0,0,10" />
+                            
+                            <!-- Search Box -->
+                            <Grid Margin="0,0,0,10">
+                                <TextBox x:Name="searchBox" 
+                                       Text="{Binding WeekSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                       Padding="5" />
+                                <TextBlock IsHitTestVisible="False"
+                                         Text="Search weeks by task or content..."
+                                         VerticalAlignment="Center"
+                                         HorizontalAlignment="Left"
+                                         Margin="7,0,0,0"
+                                         Foreground="Gray">
+                                    <TextBlock.Style>
+                                        <Style TargetType="{x:Type TextBlock}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=searchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+
+                            <!-- Weeks List -->
+                            <ListBox ItemsSource="{Binding WeeksWithTasks}" 
+                                   SelectedItem="{Binding SelectedWeekSummary}"
+                                   MaxHeight="500"
+                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="8" 
+                                                Margin="0,2" 
+                                                BorderBrush="#dee2e6" 
+                                                BorderThickness="1" 
+                                                CornerRadius="3">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding WeekDisplay}" 
+                                                         FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding TaskCountDisplay}" 
+                                                         Foreground="#6c757d" 
+                                                         FontSize="12" />
+                                                <ProgressBar Value="{Binding CompletionPercentage}" 
+                                                           Maximum="100" 
+                                                           Height="4" 
+                                                           Margin="0,4" />
+                                                <TextBlock Text="{Binding CompletionDisplay}" 
+                                                         Foreground="#6c757d" 
+                                                         FontSize="12" />
+                                                <TextBlock Text="{Binding TaskSummary}" 
+                                                         TextWrapping="Wrap" 
+                                                         Margin="0,4,0,0" 
+                                                         FontSize="11" 
+                                                         Foreground="#495057" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Main Calendar Area -->
+                    <Grid Grid.Column="1">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>                        <!--  Day Headers  -->
-                        <TextBlock
+
+                        <!-- Navigation Controls -->
+                        <StackPanel Grid.Row="0"
+                                  Margin="0,0,0,10"
+                                  Orientation="Horizontal">
+                            <Button Click="PreviousWeek_Click" Content="Previous Week" />
+                            <Button Click="Today_Click" Content="Today" Margin="10,0" />
+                            <TextBlock VerticalAlignment="Center"
+                                     FontSize="16"
+                                     FontWeight="SemiBold"
+                                     Margin="10,0"
+                                     Text="{Binding CurrentWeekDisplay}" />
+                            <Button Click="NextWeek_Click" Content="Next Week" />
+                        </StackPanel>
+
+                        <!-- Weekly Calendar Grid -->
+                        <Grid Grid.Row="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            
+                            <!--  Day Headers  -->
+                            <TextBlock
                             Grid.Column="0"
                             HorizontalAlignment="Center"
                             FontWeight="Bold"
@@ -299,6 +386,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </Grid>
+                    </Grid>
                 </Grid>
             </TabItem>
 
@@ -325,7 +413,8 @@
                                 Margin="20,0,0,0"
                                 Click="AddTask_Click"
                                 Content="Add Task" />
-                        </StackPanel>                        <ListBox ItemsSource="{Binding AllTasks}" SelectedItem="{Binding SelectedTask}">
+                        </StackPanel>
+                        <ListBox ItemsSource="{Binding AllTasks}" SelectedItem="{Binding SelectedTask}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel>
@@ -364,7 +453,9 @@
                                 TextWrapping="Wrap" />
 
                             <TextBlock Text="Scheduled Date" />
-                            <DatePicker Margin="0,5,0,10" SelectedDate="{Binding SelectedTask.ScheduledDate}" />                            <TextBlock Text="Topic Level" />
+                            <DatePicker Margin="0,5,0,10" SelectedDate="{Binding SelectedTask.ScheduledDate}" />
+                            
+                            <TextBlock Text="Topic Level" />
                             <ComboBox Margin="0,5,0,10" SelectedItem="{Binding SelectedTask.Level}">
                                 <ComboBox.Resources>
                                     <ObjectDataProvider x:Key="TopicLevels" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
@@ -376,10 +467,14 @@
                                 <ComboBox.ItemsSource>
                                     <Binding Source="{StaticResource TopicLevels}"/>
                                 </ComboBox.ItemsSource>
-                            </ComboBox><CheckBox
+                            </ComboBox>
+                            
+                            <CheckBox
                                 Margin="0,5,0,20"
                                 Content="Task Completed"
-                                IsChecked="{Binding SelectedTask.IsCompleted}" />                            <StackPanel Margin="0,10" Orientation="Horizontal" HorizontalAlignment="Right">
+                                IsChecked="{Binding SelectedTask.IsCompleted}" />
+                                
+                            <StackPanel Margin="0,10" Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button Content="📚 Send to Suggestions" 
                                         Click="SendTaskToSuggestions_Click"
                                         Margin="0,0,10,0" Padding="15,5" 
@@ -417,7 +512,9 @@
                             Margin="0,10"
                             Value="{Binding CompletionPercentage, Mode=OneWay}" />
                         <TextBlock HorizontalAlignment="Center" Text="{Binding CompletionPercentage, Mode=OneWay, StringFormat={}{0:F1}% Complete}" />
-                    </StackPanel>                    <!--  Enhanced Progress Visualization  -->
+                    </StackPanel>
+                    
+                    <!--  Enhanced Progress Visualization  -->
                     <ScrollViewer Grid.Row="1" Margin="0,20">
                         <StackPanel>
                             <!-- Weekly Progress Section -->
@@ -481,7 +578,9 @@
                                 </StackPanel>
                             </Border>
                         </StackPanel>
-                    </ScrollViewer>                    <!--  Enhanced Statistics with Tuple-based Data -->
+                    </ScrollViewer>
+                    
+                    <!--  Enhanced Statistics with Tuple-based Data -->
                     <StackPanel Grid.Row="2">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <TextBlock
@@ -570,14 +669,18 @@
                         HorizontalAlignment="Left"
                         AcceptsReturn="True"
                         Text="{Binding CurrentUser.LearningGoals, UpdateSourceTrigger=PropertyChanged}"
-                        TextWrapping="Wrap" />                    <Button
+                        TextWrapping="Wrap" />
+                        
+                    <Button
                         Margin="0,20,0,0"
                         Padding="20,5"
                         HorizontalAlignment="Left"
                         Click="SaveProfile_Click"
                         Content="Save Profile" />
                 </StackPanel>
-            </TabItem>            <TabItem Header="Suggestion Management">
+            </TabItem>
+            
+            <TabItem Header="Suggestion Management">
                 <Grid Margin="10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -710,7 +813,9 @@
                                 </Border>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
-                    </ListBox>                    <!--  Statistics and Actions  -->
+                    </ListBox>
+                    
+                    <!--  Statistics and Actions  -->
                     <StackPanel Grid.Row="3" Margin="0,20,0,0" Orientation="Horizontal">
                         <TextBlock
                             VerticalAlignment="Center"
