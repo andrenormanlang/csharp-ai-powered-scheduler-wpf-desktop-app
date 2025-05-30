@@ -5,24 +5,32 @@ using System.Threading.Tasks;
 using SharpScheduler.Models;
 
 namespace SharpScheduler.Services
-{
-    /// <summary>
-    /// Service that manages learning topic suggestions integrated with application data
-    /// </summary>
+{    /// <summary>
+     /// Manages learning topic suggestions and provides intelligent recommendation features.
+     /// Integrated with DataService for persistent storage of user suggestions.
+     /// </summary>
     public class SuggestionService
     {
         private readonly DataService _dataService;
-        private readonly string? _customFilePath;
-
+        private readonly string? _customFilePath;        
+        
+        /// <summary>                                               
+        /// Initializes a new instance of the SuggestionService.                                               
+        /// </summary>                                           
+        /// <param name="dataService">Data service for persistence operations</param>                                           
+        /// <param name="customFilePath">Optional custom file path for data storage</param>
         public SuggestionService(DataService dataService, string? customFilePath = null)
         {
             _dataService = dataService;
             _customFilePath = customFilePath;
-        }
-
-        /// <summary>
-        /// Loads suggestions from application data only (does not auto-import from external library)
-        /// </summary>
+        }        
+        
+        /// <summary>      
+        /// Asynchronously loads suggestions from application data storage.        
+        /// Returns only user-managed suggestions, not external library imports.          
+        /// </summary>      
+        /// <returns>List of user suggestions</returns>  
+        /// <exception cref="DataServiceException">Thrown when suggestion loading fails</exception>
         public async Task<List<Suggestion>> LoadSuggestionsAsync()
         {
             try
@@ -36,11 +44,15 @@ namespace SharpScheduler.Services
             {
                 throw new DataServiceException($"Failed to load suggestions: {ex.Message}", ex);
             }
-        }
-
-        /// <summary>
-        /// Saves suggestions back to application data
-        /// </summary>
+        }        
+        
+        /// <summary>     
+        /// Asynchronously saves suggestions to application data storage.      
+        /// Updates the last modified timestamp for data tracking.     
+        /// Educational focus: Data persistence patterns and coordinated updates across data models.     
+        /// </summary>           
+        /// <param name="suggestions">List of suggestions to save</param> 
+        /// <exception cref="DataServiceException">Thrown when suggestion saving fails</exception>
         public async Task SaveSuggestionsAsync(List<Suggestion> suggestions)
         {
             try
@@ -54,11 +66,16 @@ namespace SharpScheduler.Services
             {
                 throw new DataServiceException($"Failed to save suggestions: {ex.Message}", ex);
             }
-        }
-
-        /// <summary>
-        /// Gets intelligent suggestions based on completed tasks
-        /// </summary>
+        }        
+        
+        /// <summary>      
+        /// Gets intelligent suggestions based on completed tasks using advanced LINQ and functional programming.     
+        /// Demonstrates complex filtering, grouping, and selection algorithms with modern C# patterns.       
+        /// Uses pattern matching and conditional logic to recommend relevant learning topics.       
+        /// </summary>         
+        /// <param name="completedTasks">Optional list of completed tasks for intelligent filtering</param>       
+        /// <returns>Ranked list of learning task suggestions based on user progress</returns>
+        /// <exception cref="DataServiceException">Thrown when suggestion data cannot be loaded</exception>
         public async Task<List<LearningTask>> GetSuggestionsAsync(List<LearningTask>? completedTasks = null)
         {
             var allSuggestions = await LoadSuggestionsAsync();
@@ -128,22 +145,32 @@ namespace SharpScheduler.Services
             return uniqueSuggestions
                 .Select(s => s.ToLearningTask(DateTime.Today.AddDays(1)))
                 .ToList();
-        }
-
-        /// <summary>
-        /// Checks if any completed task contains specified keywords
-        /// </summary>
+        }        
+        
+        /// <summary>     
+        /// Checks if any completed task contains specified keywords using LINQ and string comparison.      
+        /// Demonstrates functional programming with Any() operations and case-insensitive string matching. 
+        /// Used for intelligent topic progression analysis.    
+        /// </summary>     
+        /// <param name="completedTasks">List of completed learning tasks to analyze</param>       
+        /// <param name="keywords">Keywords to search for in task titles and descriptions</param> 
+        /// <returns>True if any task contains any of the specified keywords</returns>
         private static bool HasCompletedTopic(List<LearningTask> completedTasks, params string[] keywords)
         {
             return completedTasks.Any(task =>
                 keywords.Any(keyword =>
                     task.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
                     task.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        /// <summary>
-        /// Adds a new suggestion
+        }        
+        
+        /// <summary>           
+        /// Adds a new suggestion to the collection with auto-generated unique identifier.        
+        /// Demonstrates record type mutation using 'with' expressions and GUID generation.    
+        /// Updates persistent storage asynchronously after modification.       
         /// </summary>
+        /// <param name="suggestion">Suggestion to add (ID will be auto-generated)</param>      
+        /// <returns>The newly created suggestion with assigned ID</returns>
+        /// <exception cref="DataServiceException">Thrown when suggestion cannot be saved</exception>
         public async Task<Suggestion> AddSuggestionAsync(Suggestion suggestion)
         {
             var allSuggestions = await LoadSuggestionsAsync();
@@ -151,11 +178,17 @@ namespace SharpScheduler.Services
             allSuggestions.Add(newSuggestion);
             await SaveSuggestionsAsync(allSuggestions);
             return newSuggestion;
-        }
-
-        /// <summary>
-        /// Updates an existing suggestion
-        /// </summary>
+        }        
+        
+        /// <summary>   
+        /// Updates an existing suggestion using record mutation patterns.     
+        /// Demonstrates LINQ FindIndex for collection searching and record 'with' expressions.      
+        /// Returns null if suggestion with specified ID is not found.  
+        /// </summary>  
+        /// <param name="id">Unique identifier of the suggestion to update</param>   
+        /// <param name="updatedSuggestion">Updated suggestion data (ID will be preserved)</param>    
+        /// <returns>Updated suggestion instance, or null if not found</returns> 
+        /// <exception cref="DataServiceException">Thrown when suggestion cannot be saved</exception>
         public async Task<Suggestion?> UpdateSuggestionAsync(string id, Suggestion updatedSuggestion)
         {
             var allSuggestions = await LoadSuggestionsAsync();
@@ -168,11 +201,16 @@ namespace SharpScheduler.Services
             allSuggestions[index] = updated;
             await SaveSuggestionsAsync(allSuggestions);
             return updated;
-        }
-
-        /// <summary>
-        /// Permanently removes a suggestion from the data
-        /// </summary>
+        }        
+        
+        /// <summary>  
+        /// Permanently removes a suggestion from the data collection.      
+        /// Uses LINQ RemoveAll for functional collection modification.     
+        /// Returns success indicator for operation feedback.      
+        /// </summary>  
+        /// <param name="id">Unique identifier of the suggestion to remove</param>      
+        /// <returns>True if suggestion was found and removed, false otherwise</returns>      
+        /// <exception cref="DataServiceException">Thrown when changes cannot be persisted</exception>
         public async Task<bool> RemoveSuggestionAsync(string id)
         {
             var allSuggestions = await LoadSuggestionsAsync();
@@ -185,12 +223,15 @@ namespace SharpScheduler.Services
             return true;
         }
 
-        #region Modern C# Features - Tuples
+        #region Modern C# Features - Tuples and Advanced Analytics
 
         /// <summary>
-        /// Get suggestion analytics using tuple return type
+        /// Get suggestion analytics using tuple return type demonstrating modern C# value tuples.
+        /// Showcases named tuple elements for improved code readability and maintainability.
+        /// Uses LINQ GroupBy operations for data aggregation and analysis.
         /// </summary>
-        /// <returns>Tuple containing suggestion analytics data</returns>
+        /// <returns>Tuple containing suggestion analytics: (total count, active count, category count, most popular category)</returns>
+        /// <exception cref="DataServiceException">Thrown when suggestion data cannot be loaded</exception>
         public async Task<(int total, int active, int byCategory, string mostPopularCategory)> GetSuggestionAnalyticsAsync()
         {
             var suggestions = await LoadSuggestionsAsync();
@@ -203,13 +244,16 @@ namespace SharpScheduler.Services
                 : "None";
 
             return (total, active, byCategory, mostPopularCategory);
-        }
-
-        /// <summary>
-        /// Rank suggestions using enhanced logic with scoring system
-        /// </summary>
-        /// <param name="userTasks">User's task history</param>
-        /// <returns>Ranked suggestions with scores</returns>
+        }        
+        
+        /// <summary>        
+        /// Rank suggestions using enhanced logic with scoring system demonstrating complex algorithms.      
+        /// Showcases tuple return types, LINQ operations, and weighted scoring mechanisms.        
+        /// Uses functional programming patterns for analyzing user learning history and preferences.     
+        /// </summary>   
+        /// <param name="userTasks">User's task history for intelligent ranking analysis</param>       
+        /// <returns>Ranked suggestions with calculated scores and reasoning explanations</returns>      
+        /// <exception cref="DataServiceException">Thrown when suggestion data cannot be loaded</exception>
         public async Task<List<(Suggestion suggestion, double score, string reason)>> GetRankedSuggestionsAsync(List<LearningTask> userTasks)
         {
             var suggestions = await LoadSuggestionsAsync();
@@ -261,13 +305,16 @@ namespace SharpScheduler.Services
             }
 
             return rankedSuggestions.OrderByDescending(r => r.Item2).ToList();
-        }
-
-        /// <summary>
-        /// Process multiple suggestions with custom delegate and return tuple results
-        /// </summary>
-        /// <param name="processor">Custom processing delegate</param>
-        /// <returns>Processing results tuple</returns>
+        }        
+        
+        /// <summary>       
+        /// Process multiple suggestions with custom delegate and return tuple results.     
+        /// Demonstrates higher-order functions (delegates), tuple decomposition, and functional processing patterns.   
+        /// Uses custom processing logic via delegate parameter for flexible operation handling.      
+        /// </summary>      
+        /// <param name="processor">Custom processing delegate that returns success status and error message</param>
+        /// <returns>Processing results tuple: (processed count, successful count, failed count, error messages)</returns>    
+        /// <exception cref="DataServiceException">Thrown when suggestion data cannot be loaded</exception>
         public async Task<(int processed, int successful, int failed, List<string> errors)> ProcessSuggestionsAsync(Func<Suggestion, (bool success, string error)> processor)
         {
             var suggestions = await LoadSuggestionsAsync();
@@ -292,7 +339,6 @@ namespace SharpScheduler.Services
                         errors.Add($"{suggestion.Title}: {error}");
                 }
             }
-
             return (processed, successful, failed, errors);
         }
 

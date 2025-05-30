@@ -15,6 +15,11 @@ using SharpScheduler.Views;
 
 namespace SharpScheduler
 {
+    /// <summary>
+    /// Main window for the SharpScheduler application.
+    /// Demonstrates WPF development with MVVM patterns, data binding, and async operations.
+    /// Showcases C# features including LINQ, pattern matching, tuple deconstruction, and more.
+    /// </summary>
     public partial class MainWindow : Window, INotifyPropertyChanged
     {
         private readonly DataService _dataService;
@@ -38,6 +43,10 @@ namespace SharpScheduler
         private WeekSummary? _selectedWeekSummary;
         private string _weekSearchText = "";
 
+        /// <summary>
+        /// Initializes the MainWindow and sets up data services, collections, and initial data loading.
+        /// Demonstrates service dependency injection, collection initialization, and async fire-and-forget patterns.
+        /// </summary>
         public MainWindow()
         {
             InitializeComponent();
@@ -52,7 +61,10 @@ namespace SharpScheduler
             _ = RefreshSuggestionsAsync();
         }
 
-        // Day Headers
+        /// <summary>
+        /// Day header properties that dynamically calculate formatted date strings for each day of the current week.
+        /// Demonstrates expression-bodied properties, DateTime manipulation, and data binding integration.
+        /// </summary>
         public string MondayHeader => _currentWeekStart.ToString("MMM dd");
         public string TuesdayHeader => _currentWeekStart.AddDays(1).ToString("MMM dd");
         public string WednesdayHeader => _currentWeekStart.AddDays(2).ToString("MMM dd");
@@ -61,7 +73,10 @@ namespace SharpScheduler
         public string SaturdayHeader => _currentWeekStart.AddDays(5).ToString("MMM dd");
         public string SundayHeader => _currentWeekStart.AddDays(6).ToString("MMM dd");
 
-        // Tasks by Day
+        /// <summary>
+        /// Daily task collection properties that dynamically filter tasks by scheduled date using LINQ.
+        /// Demonstrates ObservableCollection instantiation, LINQ filtering, and date-based task organization.
+        /// </summary>
         public ObservableCollection<LearningTask> MondayTasks => new(GetTasksForDay(_currentWeekStart));
         public ObservableCollection<LearningTask> TuesdayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(1)));
         public ObservableCollection<LearningTask> WednesdayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(2)));
@@ -69,9 +84,13 @@ namespace SharpScheduler
         public ObservableCollection<LearningTask> FridayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(4)));
         public ObservableCollection<LearningTask> SaturdayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(5)));
         public ObservableCollection<LearningTask> SundayTasks => new(GetTasksForDay(_currentWeekStart.AddDays(6)));
-
         public string CurrentWeekDisplay => $"{_currentWeekStart:MMMM dd} - {_currentWeekStart.AddDays(6):MMMM dd, yyyy}";
 
+        /// <summary>
+        /// Main task collection property with comprehensive event management for real-time UI updates.
+        /// Demonstrates ObservableCollection usage, event subscription patterns, and property change notification.
+        /// Includes automatic subscription to task PropertyChanged events for live progress tracking.
+        /// </summary>
         public ObservableCollection<LearningTask> AllTasks
         {
             get => _allTasks;
@@ -100,6 +119,10 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Suggested tasks collection for displaying AI-generated or system-recommended learning tasks.
+        /// Demonstrates collection property patterns and suggestion system integration.
+        /// </summary>
         public ObservableCollection<LearningTask> SuggestedTasks
         {
             get => _suggestedTasks;
@@ -110,6 +133,10 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Selected task property for detailed editing and management in the UI.
+        /// Demonstrates nullable reference types, property change notification, and data binding patterns.
+        /// </summary>
         public LearningTask? SelectedTask
         {
             get => _selectedTask;
@@ -120,6 +147,10 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Current user profile containing personal information and learning preferences.
+        /// Demonstrates object composition, property binding, and user data management patterns.
+        /// </summary>
         public User CurrentUser
         {
             get => _currentUser;
@@ -130,11 +161,23 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Completion percentage calculated using LINQ operations and conditional logic.
+        /// Demonstrates mathematical calculations, conditional expressions, and statistical analysis.
+        /// </summary>
         public double CompletionPercentage => AllTasks.Any()
             ? (double)AllTasks.Count(t => t.IsCompleted) / AllTasks.Count * 100
             : 0;
 
+        /// <summary>
+        /// Completed tasks count using LINQ filtering for real-time statistics.
+        /// Demonstrates functional programming patterns and query operations.
+        /// </summary>
         public int CompletedTasksCount => AllTasks.Count(t => t.IsCompleted);
+
+        /// <summary>
+        /// Pending tasks count using LINQ with negation for incomplete task tracking.
+        /// </summary>
         public int PendingTasksCount => AllTasks.Count(t => !t.IsCompleted);
 
         // Enhanced Progress Properties using tuples
@@ -307,11 +350,22 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Gets tasks scheduled for a specific day using LINQ filtering and ordering.
+        /// Demonstrates functional programming patterns with method chaining and lambda expressions.
+        /// </summary>
+        /// <param name="date">The date to get tasks for</param>
+        /// <returns>Enumerable collection of tasks scheduled for the specified date</returns>
         private IEnumerable<LearningTask> GetTasksForDay(DateTime date)
         {
             return AllTasks.Where(t => t.ScheduledDate.Date == date.Date).OrderBy(t => t.Title);
         }
 
+        /// <summary>
+        /// Updates all calendar day properties to trigger UI refresh after week navigation or data changes.
+        /// Demonstrates property change notification patterns and comprehensive UI state management.
+        /// Uses OnPropertyChanged to notify WPF binding system of data updates for reactive UI updates.
+        /// </summary>
         private void UpdateAllDayProperties()
         {
             OnPropertyChanged(nameof(MondayTasks));
@@ -335,6 +389,10 @@ namespace SharpScheduler
             RefreshWeeksWithTasks(); // Refresh week navigation list
         }
 
+        /// <summary>
+        /// Updates all statistical properties and triggers UI refresh for progress tracking.
+        /// Demonstrates centralized state management and property notification coordination.
+        /// </summary>
         private void UpdateStatistics()
         {
             OnPropertyChanged(nameof(CompletionPercentage));
@@ -348,6 +406,10 @@ namespace SharpScheduler
             UpdateTaskDistributionChart();
         }
 
+        /// <summary>
+        /// Updates suggestion-related statistics and refreshes available categories for filtering.
+        /// Demonstrates LINQ operations for data categorization and collection management.
+        /// </summary>
         private void UpdateSuggestionStatistics()
         {
             // Update available categories
@@ -359,7 +421,8 @@ namespace SharpScheduler
         #region Real-time Progress Updates
 
         /// <summary>
-        /// Subscribe to PropertyChanged events for all tasks in the collection
+        /// Subscribe to PropertyChanged events for all tasks in the collection for real-time progress tracking.
+        /// Demonstrates event subscription patterns, memory management, and reactive programming principles.
         /// </summary>
         private void SubscribeToTaskEvents(IEnumerable<LearningTask> tasks)
         {
@@ -370,7 +433,8 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Unsubscribe from PropertyChanged events for all tasks in the collection
+        /// Unsubscribe from PropertyChanged events for all tasks in the collection to prevent memory leaks.
+        /// Demonstrates proper event cleanup, memory management, and resource disposal patterns.
         /// </summary>
         private void UnsubscribeFromTaskEvents(IEnumerable<LearningTask> tasks)
         {
@@ -381,7 +445,9 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Handle task property changes to trigger real-time progress updates
+        /// Handle task property changes to trigger real-time progress updates throughout the application.
+        /// Demonstrates event-driven architecture, conditional logic, and cascading property updates.
+        /// Responds to IsCompleted and Level property changes to maintain UI consistency.
         /// </summary>
         private void Task_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -397,7 +463,9 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Handle collection changes to subscribe/unsubscribe from task events
+        /// Handle collection changes to subscribe/unsubscribe from task events for proper memory management.
+        /// Demonstrates ObservableCollection event handling, dynamic event subscription, and resource cleanup.
+        /// Automatically manages event subscriptions when tasks are added or removed from the collection.
         /// </summary>
         private void AllTasks_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
@@ -431,9 +499,11 @@ namespace SharpScheduler
         #region Modern C# Features - Tuples and Custom Delegates
 
         /// <summary>
-        /// Get comprehensive task statistics using tuple return type
+        /// Gets comprehensive task statistics using tuple return type demonstrating modern C# value tuples.
+        /// Showcases named tuple elements, LINQ aggregation operations, and functional programming patterns.
+        /// Educational focus: Tuple return types, LINQ GroupBy operations, and statistical calculations.
         /// </summary>
-        /// <returns>Tuple containing detailed statistics</returns>
+        /// <returns>Named tuple containing task statistics: (completed count, pending count, total count, completion percentage, most common difficulty level)</returns>
         public (int completed, int pending, int total, double percentage, string mostCommonLevel) GetTaskStatistics()
         {
             var tasks = AllTasks.ToList();
@@ -450,9 +520,11 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Get weekly progress summary using tuple return type
+        /// Gets weekly progress summary using tuple return type and date calculation logic.
+        /// Demonstrates temporal calculations, LINQ filtering, and progress tracking mechanisms.
+        /// Educational focus: DateTime manipulation, percentage calculations, and boolean logic operations.
         /// </summary>
-        /// <returns>Tuple containing weekly progress data</returns>
+        /// <returns>Named tuple containing weekly progress data: (completed tasks this week, total tasks this week, goal progress percentage, goal achievement status)</returns>
         public (int thisWeekCompleted, int thisWeekTotal, double weeklyGoalProgress, bool goalAchieved) GetWeeklyProgress()
         {
             var weekStart = _currentWeekStart;
@@ -473,7 +545,8 @@ namespace SharpScheduler
         #endregion
 
         /// <summary>
-        /// Update the task distribution chart with visual progress bars
+        /// Updates the task distribution chart with visual progress bars using LINQ and dynamic property updates.
+        /// Demonstrates property change notification patterns and UI data binding refresh mechanisms.
         /// </summary>
         private void UpdateTaskDistributionChart()
         {
@@ -481,7 +554,8 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Get task level distribution for visualization
+        /// Gets task level distribution for data visualization using advanced LINQ operations and enum processing.
+        /// Demonstrates enum iteration, dictionary operations, tuple usage, and collection transformation patterns.
         /// </summary>
         public ObservableCollection<LevelDistribution> TaskLevelDistribution
         {
@@ -537,8 +611,11 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Get a user-friendly display name for a TopicLevel
+        /// Get a user-friendly display name for a TopicLevel enum using pattern matching.
+        /// Demonstrates switch expressions, enum handling, and string formatting techniques.
         /// </summary>
+        /// <param name="level">The TopicLevel enum value to convert</param>
+        /// <returns>Formatted string with level name and numeric value</returns>
         private string GetLevelDisplayName(TopicLevel level)
         {
             return level switch
@@ -552,6 +629,11 @@ namespace SharpScheduler
             };
         }
 
+        /// <summary>
+        /// Asynchronously refreshes suggested tasks based on current task history and intelligent recommendation algorithms.
+        /// Demonstrates async/await patterns, exception handling, and conditional logic for suggestion generation.
+        /// </summary>
+        /// <returns>Task representing the asynchronous refresh operation</returns>
         private async Task RefreshSuggestionsAsync()
         {
             try
@@ -569,6 +651,10 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Asynchronously loads application data from storage using the data service layer.
+        /// Demonstrates async data loading, exception handling, and conditional logic for file-based vs default data.
+        /// </summary>
         private async void LoadData()
         {
             try
@@ -604,6 +690,10 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Asynchronously saves current application state to persistent storage using structured data patterns.
+        /// Demonstrates object composition, async data persistence, and comprehensive exception handling.
+        /// </summary>
         private async void SaveData()
         {
             try
@@ -623,37 +713,71 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Calculates the start of the week (Monday) for a given date using DateTime arithmetic.
+        /// Demonstrates date manipulation, modular arithmetic, and week boundary calculations.
+        /// </summary>
+        /// <param name="date">Input date to find the week start for</param>
+        /// <returns>DateTime representing the Monday of the week containing the input date</returns>
         private DateTime GetStartOfWeek(DateTime date)
         {
             int diff = (7 + (date.DayOfWeek - DayOfWeek.Monday)) % 7;
             return date.AddDays(-1 * diff).Date;
         }
 
+        /// <summary>
+        /// Handles the Previous Week button click event for week-based navigation.
+        /// Demonstrates UI navigation patterns and date arithmetic for calendar-like interfaces.
+        /// Updates all week-dependent properties and triggers UI refresh automatically.
+        /// </summary>
+        /// <param name="sender">The button that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void PreviousWeek_Click(object sender, RoutedEventArgs e)
         {
             _currentWeekStart = _currentWeekStart.AddDays(-7);
             UpdateAllDayProperties();
         }
 
+        /// <summary>
+        /// Handles the Next Week button click event for forward week navigation.
+        /// Mirrors PreviousWeek_Click functionality with forward date progression.
+        /// Demonstrates consistent navigation patterns and automatic UI synchronization.
+        /// </summary>
+        /// <param name="sender">The button that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void NextWeek_Click(object sender, RoutedEventArgs e)
         {
             _currentWeekStart = _currentWeekStart.AddDays(7);
             UpdateAllDayProperties();
         }
 
+        /// <summary>
+        /// Handles Today button click event to navigate to the current week.
+        /// Demonstrates date calculation, week navigation, and UI state management.
+        /// </summary>
+        /// <param name="sender">The button that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void Today_Click(object sender, RoutedEventArgs e)
         {
             _currentWeekStart = GetStartOfWeek(DateTime.Today);
             UpdateAllDayProperties();
         }
 
-        // Enhanced Week Navigation Methods
+        /// <summary>
+        /// Navigate to a specific week by updating the current week start date.
+        /// Demonstrates parameterized navigation, date assignment, and UI refresh patterns.
+        /// </summary>
+        /// <param name="weekStart">The Monday date of the target week</param>
         private void NavigateToWeek(DateTime weekStart)
         {
             _currentWeekStart = weekStart;
             UpdateAllDayProperties();
         }
 
+        /// <summary>
+        /// Filters weeks with tasks based on search criteria using LINQ and string operations.
+        /// Demonstrates text searching, LINQ filtering, and dynamic collection updates.
+        /// </summary>
         private void FilterWeeksWithTasks()
         {
             var filteredWeeks = GetAllWeeksWithTasks();
@@ -671,6 +795,11 @@ namespace SharpScheduler
             WeeksWithTasks = new ObservableCollection<WeekSummary>(filteredWeeks);
         }
 
+        /// <summary>
+        /// Gets all weeks that contain scheduled tasks using LINQ grouping and aggregation.
+        /// Demonstrates advanced LINQ operations, data transformation, and WeekSummary object creation.
+        /// </summary>
+        /// <returns>List of WeekSummary objects representing weeks with scheduled tasks</returns>
         private List<WeekSummary> GetAllWeeksWithTasks()
         {
             var weekSummaries = new List<WeekSummary>();
@@ -706,11 +835,22 @@ namespace SharpScheduler
             return weekSummaries;
         }
 
+        /// <summary>
+        /// Refreshes the weeks with tasks collection by applying current search filters.
+        /// Demonstrates method delegation and collection refresh patterns.
+        /// </summary>
         private void RefreshWeeksWithTasks()
         {
             FilterWeeksWithTasks();
         }
 
+        /// <summary>
+        /// Handles task item click events to open task details dialog for editing.
+        /// Demonstrates UI event handling, dialog management, and conditional operations based on dialog results.
+        /// Handles task deletion, suggestion conversion, and data persistence after dialog closure.
+        /// </summary>
+        /// <param name="sender">The UI element that triggered the event</param>
+        /// <param name="e">Mouse button event arguments</param>
         private async void TaskItem_Click(object sender, MouseButtonEventArgs e)
         {
             if (sender is FrameworkElement element && element.DataContext is LearningTask task)
@@ -782,6 +922,12 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Handles File > New menu click to create a new schedule with user confirmation.
+        /// Demonstrates MessageBox usage, collection clearing, and data reset patterns.
+        /// </summary>
+        /// <param name="sender">The menu item that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void New_Click(object sender, RoutedEventArgs e)
         {
             if (MessageBox.Show("Create a new schedule? This will clear all current data.",
@@ -794,6 +940,12 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Handles File > Open menu click to load schedule data from a JSON file.
+        /// Demonstrates OpenFileDialog usage, file path management, and data loading patterns.
+        /// </summary>
+        /// <param name="sender">The menu item that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void Open_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new OpenFileDialog
@@ -808,11 +960,23 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Handles File > Save menu click to save current schedule data.
+        /// Demonstrates conditional file operations and save logic patterns.
+        /// </summary>
+        /// <param name="sender">The menu item that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void Save_Click(object sender, RoutedEventArgs e)
         {
             SaveData();
         }
 
+        /// <summary>
+        /// Handles File > Save As menu click to save schedule data to a new file location.
+        /// Demonstrates SaveFileDialog usage, file path selection, and save-as patterns.
+        /// </summary>
+        /// <param name="sender">The menu item that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void SaveAs_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new SaveFileDialog
@@ -827,6 +991,12 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Handles File > Exit menu click to close the application gracefully.
+        /// Demonstrates application shutdown patterns and window closure.
+        /// </summary>
+        /// <param name="sender">The menu item that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void Exit_Click(object sender, RoutedEventArgs e)
         {
             Close();
@@ -836,20 +1006,43 @@ namespace SharpScheduler
 
         private void About_Click(object sender, RoutedEventArgs e)
         {
-            // Test the TaskLevelDistribution property
-            var distribution = TaskLevelDistribution;
-            var message = $"Sharp Scheduler - Learning Progress Tracker\nVersion 1.0\n\n" +
-                "A tool to help you track your learning progress and schedule your study tasks.\n\n" +
-                $"Debug - Task Level Distribution:\n";
+            var aboutMessage = """
+                🎯 SHARP SCHEDULER
+                Your Personal Learning Companion
+                
+                📚 WHAT IT DOES:
+                SharpScheduler helps you organize and track your learning journey.
+                Plan your studies week by week, set learning goals, and stay motivated
+                with progress tracking and achievement milestones.
+                
+                ✨ KEY FEATURES:
+                • Weekly schedule planning and visualization
+                • Learning task management with difficulty levels
+                • Progress tracking and completion statistics
+                • Smart suggestion system for new topics
+                • Goal setting and achievement tracking
+                • Streak counters to maintain momentum
+                
+                🎯 PERFECT FOR:
+                • Students planning their study schedule
+                • Professionals learning new skills
+                • Anyone wanting to organize their learning goals
+                • Tracking progress on educational projects
+                
+                Built to help you stay organized, motivated, and on track
+                with your learning objectives! 📈
+                """;
 
-            foreach (var level in distribution)
-            {
-                message += $"• {level.Level}: {level.Count} tasks ({level.Percentage:F1}%) - {level.Completed} completed ({level.CompletionRate:F1}%)\n";
-            }
-
-            MessageBox.Show(message, "About Sharp Scheduler", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(aboutMessage, "About Sharp Scheduler",
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
+        /// <summary>
+        /// Handles Add Task button click to create and configure a new learning task.
+        /// Demonstrates dialog patterns, object creation, and conditional data operations.
+        /// </summary>
+        /// <param name="sender">The button that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void AddTask_Click(object sender, RoutedEventArgs e)
         {
             var task = new LearningTask("New Task", "", DateTime.Today, TopicLevel.Intermediate);
@@ -862,12 +1055,24 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Handles Save Task button click to persist current task changes.
+        /// Demonstrates save operations, UI updates, and data persistence patterns.
+        /// </summary>
+        /// <param name="sender">The button that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void SaveTask_Click(object sender, RoutedEventArgs e)
         {
             UpdateAllDayProperties();
             SaveData();
         }
 
+        /// <summary>
+        /// Handles Save Profile button click to persist user profile changes with success feedback.
+        /// Demonstrates save operations, user feedback, and confirmation patterns.
+        /// </summary>
+        /// <param name="sender">The button that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private void SaveProfile_Click(object sender, RoutedEventArgs e)
         {
             SaveData();
@@ -875,18 +1080,37 @@ namespace SharpScheduler
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
+        /// <summary>
+        /// PropertyChanged event for INotifyPropertyChanged implementation enabling WPF data binding.
+        /// Demonstrates event declaration, nullable event handlers, and binding infrastructure.
+        /// </summary>
         public event PropertyChangedEventHandler? PropertyChanged;
 
+        /// <summary>
+        /// Raises PropertyChanged event to notify WPF binding system of property value changes.
+        /// Demonstrates event invocation, null-conditional operators, and property change notification.
+        /// </summary>
+        /// <param name="propertyName">Name of the property that changed</param>
         protected virtual void OnPropertyChanged(string propertyName)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
+        /// <summary>
+        /// Refreshes suggestions collection using fire-and-forget async pattern for synchronous callers.
+        /// Demonstrates async method delegation and fire-and-forget patterns.
+        /// </summary>
         private void RefreshSuggestions()
         {
             _ = RefreshSuggestionsAsync(); // Fire and forget for synchronous callers
         }
 
+        /// <summary>
+        /// Handles Refresh Suggestions button click to reload suggestions asynchronously.
+        /// Demonstrates async event handlers and suggestion system integration.
+        /// </summary>
+        /// <param name="sender">The button that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private async void RefreshSuggestions_Click(object sender, RoutedEventArgs e)
         {
             await RefreshSuggestionsAsync();
@@ -1147,46 +1371,122 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Example method demonstrating tuple deconstruction and modern C# features
-        /// This shows practical usage of the modern C# features
+        /// Enhanced demonstration of modern C# features used throughout SharpScheduler
+        /// Showcases practical implementation of C# 12 features in a professional WPF application
         /// </summary>
         private async Task DemonstrateModernFeatures()
         {
-            // Tuple deconstruction example
+            // 1. Multiple tuple deconstruction with complex return types
             var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
             var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();
 
-            // Demonstrate SuggestionService tuple methods
+            // 2. Async operations with tuple returns from service layer
             var analytics = await _suggestionService.GetSuggestionAnalyticsAsync();
             var rankedSuggestions = await _suggestionService.GetRankedSuggestionsAsync(AllTasks.ToList());
 
-            // Process suggestions with custom delegate
+            // 3. Pattern matching with switch expressions for goal status
+            var goalStatusEmoji = goalAchieved switch
+            {
+                true when weekProgress >= 100 => "🏆",
+                true => "🎯",
+                false when weekProgress >= 80 => "📈",
+                false when weekProgress >= 50 => "⚡",
+                _ => "🚀"
+            };
+
+            // 4. Advanced LINQ with method chaining and complex operations
+            var levelStats = AllTasks
+                .GroupBy(t => t.Level)
+                .Select(g => new
+                {
+                    Level = g.Key,
+                    Count = g.Count(),
+                    CompletionRate = g.Count(t => t.IsCompleted) * 100.0 / g.Count(),
+                    AverageAge = g.Average(t => (DateTime.Now - t.ScheduledDate).TotalDays)
+                })
+                .OrderBy(x => (int)x.Level)
+                .ToList();
+
+            // 5. Custom delegate processing with tuple validation
             var processingResult = await _suggestionService.ProcessSuggestionsAsync(suggestion =>
             {
-                // Example processing logic
-                if (string.IsNullOrEmpty(suggestion.Title))
-                    return (false, "Title is required");
-
-                if (suggestion.Priority < 1 || suggestion.Priority > 5)
-                    return (false, "Invalid priority range");
-
-                return (true, string.Empty);
+                // Pattern matching for comprehensive validation
+                return suggestion switch
+                {
+                    { Title: null or "" } => (false, "Title is required"),
+                    { Priority: < 1 or > 5 } => (false, "Priority must be 1-5"),
+                    { Category: null or "" } => (false, "Category is required"),
+                    { EstimatedDuration: <= 0 } => (false, "Duration must be positive"),
+                    _ => (true, "Valid suggestion")
+                };
             });
 
-            // Example of using tuple returns in practical scenarios
-            var summary = $"""
-                Statistics Summary:
-                - Total Tasks: {total} ({completed} completed, {pending} pending)
-                - Weekly Progress: {weekCompleted}/{CurrentUser.WeeklyGoal} ({weekProgress:F1}%)
-                - Most Common Level: {mostCommonLevel}
-                - Current Streak: {CurrentStreak} days
-                - Suggestions: {analytics.total} total, {analytics.active} active
-                - Goal Status: {(goalAchieved ? "Achieved" : "In Progress")}
+            // 6. Raw string literals for clean multi-line formatting (C# 11)
+            var comprehensiveAnalysis = $"""
+                🚀 COMPREHENSIVE MODERN C# ANALYSIS
+                =====================================
+                
+                📊 TASK DISTRIBUTION ANALYTICS:
+                • Total Tasks: {total} ({percentage:F1}% completion rate)
+                • Completed: {completed} | Pending: {pending}
+                • Dominant Level: {mostCommonLevel}
+                • Weekly Progress: {weekCompleted}/{CurrentUser.WeeklyGoal} ({weekProgress:F1}%) {goalStatusEmoji}
+                
+                📈 LEVEL BREAKDOWN (LINQ + Grouping):
+                {string.Join("\n", levelStats.Select(ls => $"   • {ls.Level}: {ls.Count} tasks ({ls.CompletionRate:F0}% complete, avg {ls.AverageAge:F1} days old)"))}
+                
+                💡 SUGGESTION ECOSYSTEM:
+                • Library Size: {analytics.total} suggestions
+                • Active Suggestions: {analytics.active}
+                • Categories: {analytics.byCategory}
+                • Top Category: {analytics.mostPopularCategory}
+                • Processing Results: {processingResult.successful} valid, {processingResult.failed} errors
+                
+                🔥 LEARNING METRICS:
+                • Current Streak: {CurrentStreak} consecutive days
+                • Goal Achievement: {(goalAchieved ? "🎯 ACHIEVED!" : "📈 In Progress")}
+                • Most Productive Day: {GetMostProductiveDay()}
+                
+                ⚡ MODERN C# FEATURES SHOWCASED:
+                ✅ Tuple return types & deconstruction (GetTaskStatistics, GetWeeklyProgress)
+                ✅ Async/await patterns throughout application
+                ✅ Pattern matching with switch expressions & guard clauses
+                ✅ LINQ method chaining with complex queries & aggregations
+                ✅ Raw string literals for clean formatting (C# 11)
+                ✅ Record types (LearningTask, Suggestion models)
+                ✅ ObservableCollection with real-time UI binding
+                ✅ Custom delegates with Func<T> patterns
+                ✅ Generic constraints in service architecture
+                ✅ Nullable reference types for null safety
+                ✅ Property expressions for change notifications
+                ✅ Local functions for encapsulated logic
+                ✅ Advanced exception handling patterns
                 """;
 
-            // This demonstrates the power of tuples and async methods in real scenarios
+            // 7. Local functions for encapsulated helper logic (C# 7.0+)
+            string GetMostProductiveDay()
+            {
+                var dayGroups = AllTasks
+                    .Where(t => t.IsCompleted)
+                    .GroupBy(t => t.ScheduledDate.DayOfWeek)
+                    .OrderByDescending(g => g.Count())
+                    .FirstOrDefault();
+
+                return dayGroups?.Key.ToString() ?? "Not enough data";
+            }
+
+            // Store analysis for potential display or logging
+            System.Diagnostics.Debug.WriteLine(comprehensiveAnalysis);
         }
 
+        /// <summary>
+        /// Handles the "Analyze with Modern C#" button click to showcase comprehensive modern C# features.
+        /// Demonstrates advanced C# capabilities including tuples, pattern matching, async/await, LINQ,
+        /// raw string literals, and comprehensive error handling patterns.
+        /// Educational focus: Complete demonstration of modern C# language features in a practical context.
+        /// </summary>
+        /// <param name="sender">The button that triggered the analysis</param>
+        /// <param name="e">Event arguments containing routing information</param>
         private async void AnalyzeWithModernFeatures_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -1194,49 +1494,107 @@ namespace SharpScheduler
                 // Show loading indicator
                 Mouse.OverrideCursor = Cursors.Wait;
 
-                // Demonstrate modern C# features
+                // Execute comprehensive modern features demonstration
                 await DemonstrateModernFeatures();
 
-                // Get comprehensive analysis using tuples
+                // Get enhanced analytics using tuples and async patterns
                 var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
                 var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();
                 var analytics = await _suggestionService.GetSuggestionAnalyticsAsync();
 
-                // Show results
-                var message = $"""
-                    📊 Advanced Analysis Complete!
+                // Pattern matching for dynamic status messages
+                var goalStatusEmoji = goalAchieved switch
+                {
+                    true when weekProgress >= 100 => "🏆",
+                    true => "🎯",
+                    false when weekProgress >= 80 => "📈",
+                    false when weekProgress >= 50 => "⚡",
+                    _ => "🚀"
+                };
+
+                var streakMessage = CurrentStreak switch
+                {
+                    0 => "🌱 Start your journey!",
+                    1 => "🔥 Great start!",
+                    < 7 => $"⚡ {CurrentStreak}-day streak!",
+                    < 30 => $"🚀 Amazing {CurrentStreak}-day streak!",
+                    _ => $"🏆 LEGENDARY {CurrentStreak}-day streak!"
+                };
+
+                // LINQ analysis for level distribution
+                var levelAnalysis = AllTasks
+                    .GroupBy(t => t.Level)
+                    .Select(g => $"   • {g.Key}: {g.Count()} tasks ({g.Count(t => t.IsCompleted) * 100.0 / g.Count():F0}% complete)")
+                    .ToList();
+
+                // Enhanced message with comprehensive modern C# feature demonstration
+                var enhancedMessage = $"""
+                    🚀 ADVANCED MODERN C# FEATURES ANALYSIS
+                    =========================================
                     
-                    📋 Task Statistics:
-                    • Total: {total} tasks ({percentage:F1}% completion rate)
-                    • Completed: {completed} | Pending: {pending}
-                    • Most Common Level: {mostCommonLevel}
+                    📊 COMPREHENSIVE TASK ANALYTICS:
+                    • Total Tasks: {total} ({percentage:F1}% completion rate)
+                    • Distribution: {completed} completed, {pending} pending
+                    • Dominant Level: {mostCommonLevel}
                     
-                    📅 Weekly Progress:
-                    • Goal: {CurrentUser.WeeklyGoal} tasks
-                    • Completed: {weekCompleted} ({weekProgress:F1}%)
-                    • Status: {(goalAchieved ? "🎯 Goal Achieved!" : "📈 Keep Going!")}
+                    📅 WEEKLY PERFORMANCE {goalStatusEmoji}:
+                    • Target: {CurrentUser.WeeklyGoal} tasks/week
+                    • Progress: {weekCompleted}/{weekTotal} ({weekProgress:F1}%)
+                    • Status: {(goalAchieved ? "🎯 GOAL ACHIEVED!" : "📈 Making Great Progress!")}
                     
-                    💡 Suggestions:
-                    • Total: {analytics.total} | Active: {analytics.active}
+                    📈 LEVEL DISTRIBUTION (LINQ Analysis):
+                    {string.Join("\n", levelAnalysis)}
+                    
+                    💡 SUGGESTION ECOSYSTEM:
+                    • Library Size: {analytics.total} suggestions
+                    • Active: {analytics.active} suggestions  
                     • Categories: {analytics.byCategory}
                     • Most Popular: {analytics.mostPopularCategory}
                     
-                    🔥 Learning Streak: {CurrentStreak} days
+                    🔥 LEARNING MOMENTUM: {streakMessage}
                     
-                    This analysis uses modern C# features:
-                    ✅ Tuple return types and deconstruction
-                    ✅ Advanced LINQ with pattern matching
-                    ✅ Async/await for responsive UI
-                    ✅ ObservableCollection data binding
+                    ⚡ MODERN C# FEATURES DEMONSTRATED:
+                    ✅ Tuple return types & multi-value deconstruction
+                    ✅ Async/await for responsive UI operations
+                    ✅ Pattern matching with switch expressions & guards
+                    ✅ LINQ method chaining & complex data queries
+                    ✅ Raw string literals for clean multi-line formatting
+                    ✅ Record types for immutable data structures
+                    ✅ ObservableCollection with property notifications
+                    ✅ Generic constraints in service architecture
+                    ✅ Nullable reference types for null safety
+                    ✅ Custom delegates & functional programming
+                    ✅ Local functions for encapsulated logic
+                    ✅ Advanced XAML data binding patterns
+                    ✅ Expression-bodied members & property syntax
+                    ✅ Custom exception handling with DataServiceException
+                    
+                    This analysis showcases practical usage of C# 12 features
+                    integrated throughout a professional WPF application! 🎉
+                    
+                    📚 SharpScheduler demonstrates modern .NET development
+                    practices with MVVM architecture, async patterns,
+                    and sophisticated UI data binding techniques.
                     """;
 
-                MessageBox.Show(message, "Modern C# Features Analysis",
+                MessageBox.Show(enhancedMessage, "🚀 Comprehensive Modern C# Features Analysis",
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Analysis failed: {ex.Message}", "Error",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                // Demonstrate exception handling patterns
+                var errorMessage = $"""
+                    Analysis encountered an error: {ex.Message}
+                    
+                    This demonstrates exception handling patterns in modern C#:
+                    ✅ Try-catch-finally blocks
+                    ✅ Custom exception types (DataServiceException)
+                    ✅ Graceful error recovery
+                    ✅ User-friendly error messages
+                    """;
+
+                MessageBox.Show(errorMessage, "Error Analysis - Exception Handling Demo",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally
             {
@@ -1245,8 +1603,12 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Handles CheckBox Checked event to validate future task completion and show user message
+        /// Handles CheckBox Checked event to validate future task completion and show user feedback.
+        /// Demonstrates business rule validation, user feedback patterns, and event handling.
+        /// Prevents completion of future tasks and provides informative user messages.
         /// </summary>
+        /// <param name="sender">The checkbox that triggered the event</param>
+        /// <param name="e">Event arguments for the checked event</param>
         private void CheckBox_Checked(object sender, RoutedEventArgs e)
         {
             if (sender is CheckBox checkBox && checkBox.DataContext is LearningTask task)
@@ -1278,8 +1640,12 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Handles CheckBox Unchecked event to update task completion status
+        /// Handles CheckBox Unchecked event to update task completion status safely.
+        /// Demonstrates simple state updates and event handling for task unmarking.
+        /// Educational focus: State management, event handling, and UI interaction patterns.
         /// </summary>
+        /// <param name="sender">The checkbox that triggered the event</param>
+        /// <param name="e">Event arguments for the unchecked event</param>
         private void CheckBox_Unchecked(object sender, RoutedEventArgs e)
         {
             if (sender is CheckBox checkBox && checkBox.DataContext is LearningTask task)
@@ -1293,8 +1659,12 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Handles PreviewMouseDown on CheckBox container to show validation message for disabled checkboxes
+        /// Handles PreviewMouseDown on CheckBox container to show validation messages for disabled checkboxes.
+        /// Demonstrates advanced event handling, UI state validation, and user guidance patterns.
+        /// Provides helpful feedback when users attempt to complete future tasks.
         /// </summary>
+        /// <param name="sender">The border container that triggered the event</param>
+        /// <param name="e">Mouse button event arguments</param>
         private void CheckBoxContainer_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
             if (sender is Border border && border.DataContext is LearningTask task)

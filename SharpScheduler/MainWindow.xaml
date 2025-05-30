@@ -795,8 +795,7 @@
                                 VerticalAlignment="Center"
                                 FontSize="16"
                                 FontWeight="SemiBold"
-                                Text="Statistics" />
-                            <Button
+                                Text="Statistics" />                            <Button
                                 Margin="15,0,0,0"
                                 Padding="10,5"
                                 Background="#17a2b8"
@@ -804,7 +803,7 @@
                                 Click="AnalyzeWithModernFeatures_Click"
                                 Content="🔍 Analyze with Modern C#"
                                 Foreground="White"
-                                ToolTip="Demonstrates tuples and custom delegates" />
+                                ToolTip="Comprehensive demonstration of C# 12 features: tuples, pattern matching, async/await, LINQ, raw strings, records, and more!" />
                         </StackPanel>
                         <WrapPanel>
                             <Border

@@ -2,17 +2,41 @@ using System.Windows;
 using SharpScheduler.Models;
 
 namespace SharpScheduler.Views
-{
-    /// <summary>
-    /// Interaction logic for TaskDetailsWindow.xaml
-    /// </summary>
+{    /// <summary>
+     /// Interaction logic for TaskDetailsWindow.xaml
+     /// Provides a dialog for viewing and editing learning task details.
+     /// Supports both new task creation and existing task modification.
+     /// Educational focus: Demonstrates WPF dialog patterns, data context binding, conditional UI display,
+     /// user confirmation dialogs, and modal window interaction patterns.
+     /// </summary>
     public partial class TaskDetailsWindow : Window
     {
+        /// <summary>
+        /// The learning task being edited or viewed.
+        /// </summary>
         public LearningTask Task { get; private set; }
+
+        /// <summary>
+        /// Indicates whether the user chose to delete the task.
+        /// </summary>
         public bool IsDeleted { get; private set; }
+
+        /// <summary>
+        /// Indicates whether the user chose to send the task to suggestions.
+        /// </summary>
         public bool SentToSuggestions { get; private set; }
+
+        /// <summary>
+        /// Indicates whether this task was created from a suggestion.
+        /// Used to hide irrelevant UI controls for suggestion-derived tasks.
+        /// </summary>
         public bool IsFromSuggestion { get; private set; }
 
+        /// <summary>
+        /// Initializes a new instance of the TaskDetailsWindow.
+        /// </summary>
+        /// <param name="task">The task to edit or view</param>
+        /// <param name="isFromSuggestion">Whether this task originated from a suggestion</param>
         public TaskDetailsWindow(LearningTask task, bool isFromSuggestion = false)
         {
             InitializeComponent();
@@ -29,12 +53,20 @@ namespace SharpScheduler.Views
             }
         }
 
+        /// <summary>
+        /// Handles the Save button click event.
+        /// Sets DialogResult to true and closes the window.
+        /// </summary>
         private void SaveButton_Click(object sender, RoutedEventArgs e)
         {
             DialogResult = true;
             Close();
         }
 
+        /// <summary>
+        /// Handles the Delete button click event.
+        /// Shows confirmation dialog and marks task for deletion if confirmed.
+        /// </summary>
         private void DeleteButton_Click(object sender, RoutedEventArgs e)
         {
             var result = MessageBox.Show("Are you sure you want to delete this task?",
@@ -48,6 +80,11 @@ namespace SharpScheduler.Views
             }
         }
 
+        /// <summary>
+        /// Handles the Send to Suggestions button click event.
+        /// Shows confirmation dialog and marks task to be sent to suggestions if confirmed.
+        /// Allows users to convert completed tasks into reusable suggestions.
+        /// </summary>
         private void SendToSuggestionsButton_Click(object sender, RoutedEventArgs e)
         {
             var result = MessageBox.Show("Send this task to suggestions? This will help you plan similar learning topics in the future.",
@@ -61,6 +98,10 @@ namespace SharpScheduler.Views
             }
         }
 
+        /// <summary>
+        /// Handles the Cancel button click event.
+        /// Closes the window without saving changes.
+        /// </summary>
         private void CancelButton_Click(object sender, RoutedEventArgs e)
         {
             DialogResult = false;

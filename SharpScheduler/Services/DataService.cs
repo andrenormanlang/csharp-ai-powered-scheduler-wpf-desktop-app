@@ -5,11 +5,18 @@ using System.Threading.Tasks;
 using SharpScheduler.Models;
 
 namespace SharpScheduler.Services
-{
+{    /// <summary>
+     /// Provides data persistence services for the SharpScheduler application.
+     /// Handles loading and saving application data to JSON files with async operations.
+     /// </summary>
     public class DataService
     {
-        private string _dataFilePath;
-
+        private string _dataFilePath;        
+        
+        /// <summary>                               
+        /// Initializes a new instance of the DataService.                              
+        /// Sets up the application data directory and file path using platform-specific locations.
+        /// </summary>
         public DataService()
         {
             string appDataPath = Path.Combine(
@@ -20,7 +27,15 @@ namespace SharpScheduler.Services
                 Directory.CreateDirectory(appDataPath);
 
             _dataFilePath = Path.Combine(appDataPath, "data.json");
-        }
+        }        
+        
+        /// <summary>      
+        /// Asynchronously loads application data from a JSON file.         
+        /// Returns default data if file doesn't exist or is invalid.       
+        /// </summary>     
+        /// <param name="customPath">Optional custom file path, uses default if null</param>     
+        /// <returns>Loaded application data or new instance if file not found</returns>      
+        /// <exception cref="DataServiceException">Thrown when data loading fails</exception>
         public async Task<ApplicationData> LoadDataAsync(string? customPath = null)
         {
             try
@@ -42,7 +57,15 @@ namespace SharpScheduler.Services
             {
                 throw new DataServiceException($"Failed to load application data: {ex.Message}", ex);
             }
-        }
+        }        
+        
+        /// <summary>        
+        /// Asynchronously saves application data to a JSON file.    
+        /// Creates formatted JSON with proper indentation for readability.
+        /// </summary>  
+        /// <param name="data">The application data to save</param>       
+        /// <param name="customPath">Optional custom file path, uses default if null</param>    
+        /// <exception cref="DataServiceException">Thrown when data saving fails</exception>
         public async Task SaveDataAsync(ApplicationData data, string? customPath = null)
         {
             try
