@@ -367,21 +367,23 @@ namespace SharpScheduler.Views
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Select(p => p.Trim())
                 .Where(p => !string.IsNullOrEmpty(p))
-                .ToList(); return new Suggestion
-                {
-                    Id = Guid.NewGuid().ToString(), // Will be set by service if updating
-                    Title = Title.Trim(),
-                    Description = Description.Trim(),
-                    Category = Category.Trim(),
-                    Level = Level,
-                    Priority = Priority,
-                    Keywords = keywords,
-                    Prerequisites = prerequisites,
-                    EstimatedDuration = EstimatedDuration,
-                    IsActive = true // Always active since we removed the confusing checkbox                };
-                };
+                .ToList();
+
+            return new Suggestion
+            {
+                Id = Guid.NewGuid().ToString(), // Will be set by service if updating
+                Title = Title.Trim(),
+                Description = Description.Trim(),
+                Category = Category.Trim(),
+                Level = Level,
+                Priority = Priority,
+                Keywords = keywords,
+                Prerequisites = prerequisites,
+                EstimatedDuration = EstimatedDuration,
+                IsActive = true // Always active since we removed the confusing checkbox
+            };
         }
-                
+
 
         /// <summary>
         /// INotifyPropertyChanged implementation event for automatic UI synchronization.

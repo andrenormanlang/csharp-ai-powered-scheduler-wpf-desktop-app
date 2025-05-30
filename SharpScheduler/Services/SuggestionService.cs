@@ -12,8 +12,8 @@ namespace SharpScheduler.Services
     public class SuggestionService
     {
         private readonly DataService _dataService;
-        private readonly string? _customFilePath;        
-        
+        private readonly string? _customFilePath;
+
         /// <summary>                                               
         /// Initializes a new instance of the SuggestionService.                                               
         /// </summary>                                           
@@ -23,33 +23,37 @@ namespace SharpScheduler.Services
         {
             _dataService = dataService;
             _customFilePath = customFilePath;
-        }        
-        
+        }
+
         /// <summary>      
         /// Asynchronously loads suggestions from application data storage.        
-        /// Returns only user-managed suggestions, not external library imports.          
+        /// Returns user-managed suggestions, or sample suggestions if none exist.          
         /// </summary>      
-        /// <returns>List of user suggestions</returns>  
+        /// <returns>List of user suggestions or sample suggestions for new users</returns>  
         /// <exception cref="DataServiceException">Thrown when suggestion loading fails</exception>
         public async Task<List<Suggestion>> LoadSuggestionsAsync()
         {
             try
             {
                 var appData = await _dataService.LoadDataAsync(_customFilePath);
-                // Return only the suggestions that exist in the application data
-                // Don't auto-load from external library to ensure app starts with empty list
+
+                // If user has no suggestions, provide sample suggestions for better user experience
+                if (appData.Suggestions == null || !appData.Suggestions.Any())
+                {
+                    return GetSampleSuggestions();
+                }
+
                 return appData.Suggestions;
             }
             catch (Exception ex)
             {
                 throw new DataServiceException($"Failed to load suggestions: {ex.Message}", ex);
             }
-        }        
-        
+        }
+
         /// <summary>     
         /// Asynchronously saves suggestions to application data storage.      
-        /// Updates the last modified timestamp for data tracking.     
-        /// Educational focus: Data persistence patterns and coordinated updates across data models.     
+        /// Updates the last modified timestamp for data tracking.     /// Educational focus: Data persistence patterns and coordinated updates across data models.     
         /// </summary>           
         /// <param name="suggestions">List of suggestions to save</param> 
         /// <exception cref="DataServiceException">Thrown when suggestion saving fails</exception>
@@ -66,8 +70,8 @@ namespace SharpScheduler.Services
             {
                 throw new DataServiceException($"Failed to save suggestions: {ex.Message}", ex);
             }
-        }        
-        
+        }
+
         /// <summary>      
         /// Gets intelligent suggestions based on completed tasks using advanced LINQ and functional programming.     
         /// Demonstrates complex filtering, grouping, and selection algorithms with modern C# patterns.       
@@ -145,8 +149,8 @@ namespace SharpScheduler.Services
             return uniqueSuggestions
                 .Select(s => s.ToLearningTask(DateTime.Today.AddDays(1)))
                 .ToList();
-        }        
-        
+        }
+
         /// <summary>     
         /// Checks if any completed task contains specified keywords using LINQ and string comparison.      
         /// Demonstrates functional programming with Any() operations and case-insensitive string matching. 
@@ -161,8 +165,8 @@ namespace SharpScheduler.Services
                 keywords.Any(keyword =>
                     task.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
                     task.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase)));
-        }        
-        
+        }
+
         /// <summary>           
         /// Adds a new suggestion to the collection with auto-generated unique identifier.        
         /// Demonstrates record type mutation using 'with' expressions and GUID generation.    
@@ -178,8 +182,8 @@ namespace SharpScheduler.Services
             allSuggestions.Add(newSuggestion);
             await SaveSuggestionsAsync(allSuggestions);
             return newSuggestion;
-        }        
-        
+        }
+
         /// <summary>   
         /// Updates an existing suggestion using record mutation patterns.     
         /// Demonstrates LINQ FindIndex for collection searching and record 'with' expressions.      
@@ -201,8 +205,8 @@ namespace SharpScheduler.Services
             allSuggestions[index] = updated;
             await SaveSuggestionsAsync(allSuggestions);
             return updated;
-        }        
-        
+        }
+
         /// <summary>  
         /// Permanently removes a suggestion from the data collection.      
         /// Uses LINQ RemoveAll for functional collection modification.     
@@ -244,8 +248,8 @@ namespace SharpScheduler.Services
                 : "None";
 
             return (total, active, byCategory, mostPopularCategory);
-        }        
-        
+        }
+
         /// <summary>        
         /// Rank suggestions using enhanced logic with scoring system demonstrating complex algorithms.      
         /// Showcases tuple return types, LINQ operations, and weighted scoring mechanisms.        
@@ -305,8 +309,8 @@ namespace SharpScheduler.Services
             }
 
             return rankedSuggestions.OrderByDescending(r => r.Item2).ToList();
-        }        
-        
+        }
+
         /// <summary>       
         /// Process multiple suggestions with custom delegate and return tuple results.     
         /// Demonstrates higher-order functions (delegates), tuple decomposition, and functional processing patterns.   
@@ -343,5 +347,121 @@ namespace SharpScheduler.Services
         }
 
         #endregion
+
+        /// <summary>
+        /// Creates a list of sample suggestions for new users.
+        /// Provides diverse learning topics across different categories and difficulty levels.
+        /// </summary>
+        /// <returns>List of sample suggestions</returns>
+        private static List<Suggestion> GetSampleSuggestions()
+        {
+            return new List<Suggestion>
+            {
+                new Suggestion
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = "Learn C# Fundamentals",
+                    Description = "Master the basics of C# programming including variables, data types, and control structures.",
+                    Category = "Programming Basics",
+                    Keywords = new List<string> { "C#", "fundamentals", "variables", "data types" },
+                    Level = TopicLevel.Beginner,
+                    EstimatedDuration = 20,
+                    Priority = 1,
+                    IsActive = true,
+                    CreatedDate = DateTime.Now
+                },
+                new Suggestion
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = "Object-Oriented Programming in C#",
+                    Description = "Learn OOP concepts including classes, inheritance, polymorphism, and encapsulation.",
+                    Category = "Programming Concepts",
+                    Keywords = new List<string> { "OOP", "classes", "inheritance", "polymorphism" },
+                    Level = TopicLevel.Intermediate,
+                    EstimatedDuration = 25,
+                    Priority = 1,
+                    IsActive = true,
+                    CreatedDate = DateTime.Now
+                },
+                new Suggestion
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = "Collections and LINQ",
+                    Description = "Master C# collections (List, Dictionary, etc.) and Language Integrated Query (LINQ).",
+                    Category = "Data Structures",
+                    Keywords = new List<string> { "collections", "LINQ", "list", "dictionary" },
+                    Level = TopicLevel.Advanced,
+                    EstimatedDuration = 15,
+                    Priority = 2,
+                    IsActive = true,
+                    CreatedDate = DateTime.Now
+                },
+                new Suggestion
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = "Exception Handling",
+                    Description = "Learn proper error handling techniques using try-catch blocks and custom exceptions.",
+                    Category = "Error Handling",
+                    Keywords = new List<string> { "exceptions", "try-catch", "error handling" },
+                    Level = TopicLevel.Intermediate,
+                    EstimatedDuration = 10,
+                    Priority = 2,
+                    IsActive = true,
+                    CreatedDate = DateTime.Now
+                },
+                new Suggestion
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = "File I/O and Serialization",
+                    Description = "Work with files, streams, and data serialization in C# applications.",
+                    Category = "File Operations",
+                    Keywords = new List<string> { "file IO", "streams", "serialization", "JSON" },
+                    Level = TopicLevel.Advanced,
+                    EstimatedDuration = 12,
+                    Priority = 2,
+                    IsActive = true,
+                    CreatedDate = DateTime.Now
+                },
+                new Suggestion
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = "Async Programming with async/await",
+                    Description = "Master asynchronous programming patterns for responsive applications.",
+                    Category = "Advanced Concepts",
+                    Keywords = new List<string> { "async", "await", "tasks", "threading" },
+                    Level = TopicLevel.Advanced,
+                    EstimatedDuration = 18,
+                    Priority = 3,
+                    IsActive = true,
+                    CreatedDate = DateTime.Now
+                },
+                new Suggestion
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = "WPF User Interface Design",
+                    Description = "Create desktop applications with Windows Presentation Foundation (WPF).",
+                    Category = "User Interface",
+                    Keywords = new List<string> { "WPF", "UI", "XAML", "desktop" },
+                    Level = TopicLevel.Advanced,
+                    EstimatedDuration = 22,
+                    Priority = 3,
+                    IsActive = true,
+                    CreatedDate = DateTime.Now
+                },
+                new Suggestion
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = "Unit Testing with NUnit",
+                    Description = "Learn to write effective unit tests to ensure code quality and reliability.",
+                    Category = "Testing",
+                    Keywords = new List<string> { "unit testing", "NUnit", "TDD", "testing" },
+                    Level = TopicLevel.Intermediate,
+                    EstimatedDuration = 14,
+                    Priority = 2,
+                    IsActive = true,
+                    CreatedDate = DateTime.Now
+                }
+            };
+        }
     }
 }
