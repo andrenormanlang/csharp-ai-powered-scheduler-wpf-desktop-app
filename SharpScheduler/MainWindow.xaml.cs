@@ -1370,114 +1370,7 @@ namespace SharpScheduler
             }
         }
 
-        /// <summary>
-        /// Enhanced demonstration of modern C# features used throughout SharpScheduler
-        /// Showcases practical implementation of C# 12 features in a professional WPF application
-        /// </summary>
-        private async Task DemonstrateModernFeatures()
-        {
-            // 1. Multiple tuple deconstruction with complex return types
-            var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
-            var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();
 
-            // 2. Async operations with tuple returns from service layer
-            var analytics = await _suggestionService.GetSuggestionAnalyticsAsync();
-            var rankedSuggestions = await _suggestionService.GetRankedSuggestionsAsync(AllTasks.ToList());
-
-            // 3. Pattern matching with switch expressions for goal status
-            var goalStatusEmoji = goalAchieved switch
-            {
-                true when weekProgress >= 100 => "🏆",
-                true => "🎯",
-                false when weekProgress >= 80 => "📈",
-                false when weekProgress >= 50 => "⚡",
-                _ => "🚀"
-            };
-
-            // 4. Advanced LINQ with method chaining and complex operations
-            var levelStats = AllTasks
-                .GroupBy(t => t.Level)
-                .Select(g => new
-                {
-                    Level = g.Key,
-                    Count = g.Count(),
-                    CompletionRate = g.Count(t => t.IsCompleted) * 100.0 / g.Count(),
-                    AverageAge = g.Average(t => (DateTime.Now - t.ScheduledDate).TotalDays)
-                })
-                .OrderBy(x => (int)x.Level)
-                .ToList();
-
-            // 5. Custom delegate processing with tuple validation
-            var processingResult = await _suggestionService.ProcessSuggestionsAsync(suggestion =>
-            {
-                // Pattern matching for comprehensive validation
-                return suggestion switch
-                {
-                    { Title: null or "" } => (false, "Title is required"),
-                    { Priority: < 1 or > 5 } => (false, "Priority must be 1-5"),
-                    { Category: null or "" } => (false, "Category is required"),
-                    { EstimatedDuration: <= 0 } => (false, "Duration must be positive"),
-                    _ => (true, "Valid suggestion")
-                };
-            });
-
-            // 6. Raw string literals for clean multi-line formatting (C# 11)
-            var comprehensiveAnalysis = $"""
-                🚀 COMPREHENSIVE MODERN C# ANALYSIS
-                =====================================
-                
-                📊 TASK DISTRIBUTION ANALYTICS:
-                • Total Tasks: {total} ({percentage:F1}% completion rate)
-                • Completed: {completed} | Pending: {pending}
-                • Dominant Level: {mostCommonLevel}
-                • Weekly Progress: {weekCompleted}/{CurrentUser.WeeklyGoal} ({weekProgress:F1}%) {goalStatusEmoji}
-                
-                📈 LEVEL BREAKDOWN (LINQ + Grouping):
-                {string.Join("\n", levelStats.Select(ls => $"   • {ls.Level}: {ls.Count} tasks ({ls.CompletionRate:F0}% complete, avg {ls.AverageAge:F1} days old)"))}
-                
-                💡 SUGGESTION ECOSYSTEM:
-                • Library Size: {analytics.total} suggestions
-                • Active Suggestions: {analytics.active}
-                • Categories: {analytics.byCategory}
-                • Top Category: {analytics.mostPopularCategory}
-                • Processing Results: {processingResult.successful} valid, {processingResult.failed} errors
-                
-                🔥 LEARNING METRICS:
-                • Current Streak: {CurrentStreak} consecutive days
-                • Goal Achievement: {(goalAchieved ? "🎯 ACHIEVED!" : "📈 In Progress")}
-                • Most Productive Day: {GetMostProductiveDay()}
-                
-                ⚡ MODERN C# FEATURES SHOWCASED:
-                ✅ Tuple return types & deconstruction (GetTaskStatistics, GetWeeklyProgress)
-                ✅ Async/await patterns throughout application
-                ✅ Pattern matching with switch expressions & guard clauses
-                ✅ LINQ method chaining with complex queries & aggregations
-                ✅ Raw string literals for clean formatting (C# 11)
-                ✅ Record types (LearningTask, Suggestion models)
-                ✅ ObservableCollection with real-time UI binding
-                ✅ Custom delegates with Func<T> patterns
-                ✅ Generic constraints in service architecture
-                ✅ Nullable reference types for null safety
-                ✅ Property expressions for change notifications
-                ✅ Local functions for encapsulated logic
-                ✅ Advanced exception handling patterns
-                """;
-
-            // 7. Local functions for encapsulated helper logic (C# 7.0+)
-            string GetMostProductiveDay()
-            {
-                var dayGroups = AllTasks
-                    .Where(t => t.IsCompleted)
-                    .GroupBy(t => t.ScheduledDate.DayOfWeek)
-                    .OrderByDescending(g => g.Count())
-                    .FirstOrDefault();
-
-                return dayGroups?.Key.ToString() ?? "Not enough data";
-            }
-
-            // Store analysis for potential display or logging
-            System.Diagnostics.Debug.WriteLine(comprehensiveAnalysis);
-        }
 
         /// <summary>
         /// Handles the "Analyze with Modern C#" button click to showcase comprehensive modern C# features.
@@ -1493,9 +1386,6 @@ namespace SharpScheduler
             {
                 // Show loading indicator
                 Mouse.OverrideCursor = Cursors.Wait;
-
-                // Execute comprehensive modern features demonstration
-                await DemonstrateModernFeatures();
 
                 // Get enhanced analytics using tuples and async patterns
                 var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
