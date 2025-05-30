@@ -58,7 +58,7 @@ namespace SharpScheduler
             _suggestedTasks = new ObservableCollection<LearningTask>();
             _currentUser = new User();
             LoadData();
-            _ = RefreshSuggestionsAsync();
+
         }
 
         /// <summary>
@@ -655,10 +655,17 @@ namespace SharpScheduler
         /// Asynchronously loads application data from storage using the data service layer.
         /// Demonstrates async data loading, exception handling, and conditional logic for file-based vs default data.
         /// </summary>
+        // In SharpScheduler/MainWindow.xaml.cs
+
+        /// <summary>
+        /// Asynchronously loads application data from storage using the data service layer.
+        /// Demonstrates async data loading, exception handling, and conditional logic for file-based vs default data.
+        /// </summary>
         private async void LoadData()
         {
             try
             {
+                // Load core application data (UserProfile and Tasks)
                 var data = await _dataService.LoadDataAsync(!string.IsNullOrEmpty(_currentFile) ? _currentFile : null);
                 if (data.UserProfile != null)
                     CurrentUser = data.UserProfile;
@@ -670,18 +677,11 @@ namespace SharpScheduler
                 UpdateStatistics();
                 UpdateAllDayProperties();
 
-                // Only load suggestions if user has explicitly opened a file
-                // For default app data (startup), start with empty suggestions list
-                if (!string.IsNullOrEmpty(_currentFile))
-                {
-                    // User opened a specific file - load suggestions from it
-                    AllSuggestions = new ObservableCollection<Suggestion>(data.Suggestions);
-                }
-                else
-                {
-                    // App startup with default data - start empty
-                    AllSuggestions = new ObservableCollection<Suggestion>();
-                }
+                // This ensures that either persisted suggestions or sample suggestions are loaded, depending on the DataService's underlying file state.
+                AllSuggestions = new ObservableCollection<Suggestion>(await _suggestionService.LoadSuggestionsAsync());
+
+                // Now that AllTasks and AllSuggestions are loaded, refresh suggested tasks
+                await RefreshSuggestionsAsync();
             }
             catch (DataServiceException ex)
             {

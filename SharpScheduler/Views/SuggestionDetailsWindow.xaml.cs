@@ -16,7 +16,7 @@ namespace SharpScheduler.Views
     public partial class SuggestionDetailsWindow : Window, INotifyPropertyChanged
     {
         private SuggestionViewModel _viewModel;
-
+        private string _originalSuggestionId;
         /// <summary>
         /// Gets the suggestion result from dialog interaction.
         /// Returns null if dialog was cancelled, otherwise contains the created/modified suggestion.
@@ -41,6 +41,17 @@ namespace SharpScheduler.Views
             InitializeComponent();
 
             IsNewSuggestion = suggestion == null;
+
+            if (suggestion != null)
+            {
+                // Store the original ID if editing an existing suggestion
+                _originalSuggestionId = suggestion.Id;
+            }
+            else
+            {
+                _originalSuggestionId = Guid.Empty.ToString();
+            }
+
             _viewModel = new SuggestionViewModel(suggestion ?? CreateNewSuggestion());
 
             DataContext = _viewModel;
@@ -102,7 +113,22 @@ namespace SharpScheduler.Views
         {
             if (ValidateInput())
             {
-                ResultSuggestion = _viewModel.ToSuggestion();
+                // Get the base suggestion data from the view model
+                var suggestionFromViewModel = _viewModel.ToSuggestion();
+
+                // apply the correct ID based on whether it's a new or existing suggestion
+                if (IsNewSuggestion)
+                {
+                    // For a new suggestion, the service's AddSuggestionAsync will generate the actual ID.
+                    // We pass the suggestion without the ID from the VM, or let the record assign a temp one.
+                    ResultSuggestion = suggestionFromViewModel;
+                }
+                else
+                {
+                    // For an existing suggestion, use its original ID
+                    ResultSuggestion = suggestionFromViewModel with { Id = _originalSuggestionId };
+                }
+
                 DialogResult = true;
                 Close();
             }
@@ -371,7 +397,6 @@ namespace SharpScheduler.Views
 
             return new Suggestion
             {
-                Id = Guid.NewGuid().ToString(), // Will be set by service if updating
                 Title = Title.Trim(),
                 Description = Description.Trim(),
                 Category = Category.Trim(),
@@ -380,7 +405,7 @@ namespace SharpScheduler.Views
                 Keywords = keywords,
                 Prerequisites = prerequisites,
                 EstimatedDuration = EstimatedDuration,
-                IsActive = true // Always active since we removed the confusing checkbox
+                IsActive = true
             };
         }
 
