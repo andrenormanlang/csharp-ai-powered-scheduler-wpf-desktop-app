@@ -621,10 +621,92 @@
                                         Margin="0,0,0,10"
                                         FontSize="16"
                                         FontWeight="SemiBold"
-                                        Text="Task Distribution by Level" />
-                                    <StackPanel Name="TaskDistributionChart">
-                                        <!--  This will be populated dynamically with progress bars  -->
-                                    </StackPanel>
+                                        Text="Learning Progress by Level" />
+                                    <TextBlock
+                                        Margin="0,0,0,10"
+                                        FontSize="12"
+                                        Foreground="#6c757d"
+                                        Text="Track your learning journey from beginner to master" />
+                                    <ItemsControl ItemsSource="{Binding TaskLevelDistribution}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border
+                                                    Margin="0,5"
+                                                    Padding="10"
+                                                    Background="#ffffff"
+                                                    BorderBrush="#dee2e6"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="120" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="100" />
+                                                        </Grid.ColumnDefinitions>
+                                                          <!-- Level Name -->
+                                                        <StackPanel Grid.Row="0" Grid.Column="0">
+                                                            <TextBlock
+                                                                VerticalAlignment="Center"
+                                                                FontWeight="SemiBold"
+                                                                Text="{Binding Level}" />
+                                                            <TextBlock
+                                                                FontSize="11"
+                                                                Foreground="#6c757d"
+                                                                Text="{Binding Count, StringFormat={}{0} tasks}" />
+                                                        </StackPanel>
+                                                        
+                                                        <!-- Progress Bars -->
+                                                        <Grid Grid.Row="0" Grid.Column="1" Margin="10,0">
+                                                            <!-- Distribution Bar -->
+                                                            <StackPanel>
+                                                                <TextBlock
+                                                                    FontSize="10"
+                                                                    Foreground="#6c757d"
+                                                                    Text="Distribution" />
+                                                                <ProgressBar
+                                                                    Height="12"
+                                                                    Background="#e9ecef"
+                                                                    Foreground="#007bff"
+                                                                    Maximum="100"
+                                                                    Value="{Binding Percentage}" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        
+                                                        <!-- Completion Rate -->
+                                                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="5,0">
+                                                            <TextBlock
+                                                                FontSize="10"
+                                                                Foreground="#6c757d"
+                                                                Text="Completion" />
+                                                            <TextBlock
+                                                                HorizontalAlignment="Right"
+                                                                FontWeight="SemiBold"
+                                                                Text="{Binding CompletionRate, StringFormat={}{0:F0}%}" />
+                                                            <TextBlock
+                                                                FontSize="10"
+                                                                Foreground="#6c757d"
+                                                                Text="{Binding Completed, StringFormat={}{0} done}"
+                                                                TextAlignment="Right" />
+                                                        </StackPanel>
+                                                        
+                                                        <!-- Completion Progress Bar -->
+                                                        <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,5,0,0">
+                                                            <ProgressBar
+                                                                Height="6"
+                                                                Background="#e9ecef"
+                                                                Foreground="#28a745"
+                                                                Maximum="100"
+                                                                Value="{Binding CompletionRate}" />
+                                                        </Grid>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                             </Border>
 

@@ -1,8 +1,8 @@
-# SharpScheduler - Advanced C# & .NET Weekly Learning Schedule Planner
+# SharpScheduler - C# & .NET Weekly Learning Schedule Planner
 
 ## Overview
 
-SharpScheduler is a comprehensive WPF desktop application designed as an learning schedule management. This professional-grade application helps students and developers plan, organize, and track their weekly learning goals and progress with sophisticated features including  topic suggestions, advanced week navigation, suggestion management, hybrid checkbox validation, and robust data persistence.
+SharpScheduler is a comprehensive WPF desktop application designed for advanced C# and .NET learning schedule management. This professional-grade application helps students and developers plan, organize, and track their weekly learning goals and progress with sophisticated features including intelligent topic suggestions, advanced week navigation, suggestion management, hybrid checkbox validation, and robust data persistence.
 
 ## 🚀 Key Features
 
@@ -159,10 +159,8 @@ Robust JSON-based data management with:
 ### 🎯 Quick Start with Sample Data
 
 1. **Launch** the application
-2. **Navigate** to File → Open
-3. **Select** one the sample JSON files:
-   - `test-schedule-with-suggestions.json` - Basic learning schedule with suggestions
-   - `csharp-course-schedule.json` - Advanced C# 6 month course schedule
+2. **Navigate** to e → Open
+3. **Select** o   - `test-schedule-with-suggestions.json` - Basic learning schedule with suggestions.j   - `csharp-course-schedule.json` - Advanced C# 6 month course scheduleson` - Extended course content
 4. **Explore** the pre-populated tasks and features
 
 ## 📋 Usage Guide

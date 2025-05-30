@@ -143,7 +143,7 @@ namespace SharpScheduler
             get
             {
                 var (completed, total, percentage, _) = GetWeeklyProgress();
-                return $"{completed} of {CurrentUser.WeeklyGoal} weekly goal completed ({percentage:F1}%)";
+                return $"{completed} of {total} tasks scheduled this week completed ({(total > 0 ? (double)completed / total * 100 : 0):F1}%)";
             }
         }
 
@@ -151,8 +151,8 @@ namespace SharpScheduler
         {
             get
             {
-                var (completed, _, percentage, _) = GetWeeklyProgress();
-                return percentage;
+                var (completed, total, _, _) = GetWeeklyProgress();
+                return total > 0 ? (double)completed / total * 100 : 0;
             }
         }
 
@@ -160,8 +160,14 @@ namespace SharpScheduler
         {
             get
             {
-                var (_, _, _, goalAchieved) = GetWeeklyProgress();
-                return goalAchieved ? "🎯 Goal Achieved!" : "📈 Keep Going!";
+                var (completed, total, _, _) = GetWeeklyProgress();
+                if (total == 0) return "📅 No tasks scheduled this week";
+
+                var percentage = (double)completed / total * 100;
+                return percentage >= 100 ? "🎯 Week Complete!" :
+                       percentage >= 80 ? "🌟 Almost There!" :
+                       percentage >= 50 ? "📈 Good Progress!" :
+                       "💪 Keep Going!";
             }
         }
 
@@ -180,6 +186,11 @@ namespace SharpScheduler
             }
         }
 
+        /// <summary>
+        /// Current learning streak: consecutive days with at least one completed task
+        /// This motivates daily learning habits and consistency
+        /// Purpose: Encourages users to maintain momentum in their learning journey
+        /// </summary>
         public int CurrentStreak
         {
             get
@@ -194,11 +205,14 @@ namespace SharpScheduler
                 var streak = 0;
                 var currentDate = DateTime.Today;
 
-                // Check for consecutive days with completed tasks
+                // Check for consecutive days with completed tasks, starting from today and going backwards
                 while (completedTasks.Any(t => t.ScheduledDate.Date == currentDate))
                 {
                     streak++;
                     currentDate = currentDate.AddDays(-1);
+
+                    // Prevent infinite loop by limiting to reasonable timeframe
+                    if (streak > 365) break;
                 }
 
                 return streak;
@@ -371,11 +385,12 @@ namespace SharpScheduler
         /// </summary>
         private void Task_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            // Only update progress when IsCompleted property changes
-            if (e.PropertyName == nameof(LearningTask.IsCompleted))
+            // Update progress when IsCompleted or Level property changes
+            if (e.PropertyName == nameof(LearningTask.IsCompleted) || e.PropertyName == nameof(LearningTask.Level))
             {
                 // Update all progress-related properties immediately
                 UpdateStatistics();
+                OnPropertyChanged(nameof(TaskLevelDistribution)); // Explicitly update TaskLevelDistribution
                 UpdateAllDayProperties();
                 RefreshWeeksWithTasks();
             }
@@ -406,6 +421,7 @@ namespace SharpScheduler
 
             // Update progress when collection changes
             UpdateStatistics();
+            OnPropertyChanged(nameof(TaskLevelDistribution)); // Explicitly update TaskLevelDistribution
             UpdateAllDayProperties();
             RefreshWeeksWithTasks();
         }
@@ -445,9 +461,11 @@ namespace SharpScheduler
             var thisWeekTasks = AllTasks.Where(t => t.ScheduledDate >= weekStart && t.ScheduledDate < weekEnd).ToList();
             var completed = thisWeekTasks.Count(t => t.IsCompleted);
             var total = thisWeekTasks.Count;
+
+            // Calculate progress based on actual weekly tasks scheduled, not the user's weekly goal
             var weeklyGoal = CurrentUser.WeeklyGoal;
             var goalProgress = weeklyGoal > 0 ? (double)completed / weeklyGoal * 100 : 0;
-            var goalAchieved = completed >= weeklyGoal;
+            var goalAchieved = total > 0 ? completed >= total : false; // Goal achieved when all scheduled tasks are completed
 
             return (completed, total, goalProgress, goalAchieved);
         }
@@ -459,28 +477,79 @@ namespace SharpScheduler
         /// </summary>
         private void UpdateTaskDistributionChart()
         {
-            // This would typically be done in code-behind or with a custom control
-            // For now, we'll update it through data binding
-            var stats = GetTaskStatistics();
             OnPropertyChanged(nameof(TaskLevelDistribution));
         }
 
         /// <summary>
         /// Get task level distribution for visualization
         /// </summary>
-        public List<(string level, int count, double percentage)> TaskLevelDistribution
+        public ObservableCollection<LevelDistribution> TaskLevelDistribution
         {
             get
             {
-                var levelGroups = AllTasks.GroupBy(t => t.Level).ToList();
                 var total = AllTasks.Count;
 
-                return levelGroups.Select(g => (
-                    level: g.Key.ToString(),
-                    count: g.Count(),
-                    percentage: total > 0 ? (double)g.Count() / total * 100 : 0
-                )).OrderBy(x => x.level).ToList();
+                // Debug output
+                System.Diagnostics.Debug.WriteLine($"TaskLevelDistribution called - Total tasks: {total}");
+
+                // Create a dictionary of all possible levels with initial counts
+                var allLevels = Enum.GetValues(typeof(TopicLevel))
+                    .Cast<TopicLevel>()
+                    .ToDictionary(l => l, _ => (total: 0, completed: 0));
+
+                // Update counts for levels that have tasks
+                foreach (var task in AllTasks)
+                {
+                    allLevels[task.Level] = (
+                        allLevels[task.Level].total + 1,
+                        allLevels[task.Level].completed + (task.IsCompleted ? 1 : 0)
+                    );
+                }
+
+                // Convert to final result format with progression metrics
+                var result = new ObservableCollection<LevelDistribution>();
+
+                foreach (var kvp in allLevels.OrderBy(x => (int)x.Key))
+                {
+                    var levelTotal = kvp.Value.total;
+                    var levelCompleted = kvp.Value.completed;
+                    var completionRate = levelTotal > 0 ? (double)levelCompleted / levelTotal * 100 : 0;
+                    var percentage = total > 0 ? (double)levelTotal / total * 100 : 0;
+
+                    var levelData = new LevelDistribution
+                    {
+                        Level = GetLevelDisplayName(kvp.Key),
+                        Count = levelTotal,
+                        Percentage = percentage,
+                        Completed = levelCompleted,
+                        CompletionRate = completionRate
+                    };
+
+                    result.Add(levelData);
+
+                    // Debug output for each level
+                    System.Diagnostics.Debug.WriteLine($"Level {kvp.Key}: {levelTotal} tasks, {levelCompleted} completed ({completionRate:F1}%)");
+                }
+
+                System.Diagnostics.Debug.WriteLine($"Returning {result.Count} level entries");
+                return result;
             }
+        }
+
+        /// <summary>
+        /// Get a user-friendly display name for a TopicLevel
+        /// </summary>
+        private string GetLevelDisplayName(TopicLevel level)
+        {
+            return level switch
+            {
+                TopicLevel.Beginner => "Beginner (0)",
+                TopicLevel.Intermediate => "Intermediate (1)",
+                TopicLevel.Advanced => "Advanced (2)",
+                TopicLevel.Expert => "Expert (3)",
+                TopicLevel.Master => "Master (4)",
+                _ => $"{level} ({(int)level})"
+            };
         }
 
         private async Task RefreshSuggestionsAsync()
@@ -510,6 +579,10 @@ namespace SharpScheduler
 
                 AllTasks = new ObservableCollection<LearningTask>(data.Tasks);
                 RefreshWeeksWithTasks(); // Initialize week search
+
+                // Ensure all statistics and UI bindings are updated after loading data
+                UpdateStatistics();
+                UpdateAllDayProperties();
 
                 // Only load suggestions if user has explicitly opened a file
                 // For default app data (startup), start with empty suggestions list
@@ -763,9 +836,18 @@ namespace SharpScheduler
 
         private void About_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Sharp Scheduler - Learning Progress Tracker\nVersion 1.0\n\n" +
-                "A tool to help you track your learning progress and schedule your study tasks.",
-                "About Sharp Scheduler", MessageBoxButton.OK, MessageBoxImage.Information);
+            // Test the TaskLevelDistribution property
+            var distribution = TaskLevelDistribution;
+            var message = $"Sharp Scheduler - Learning Progress Tracker\nVersion 1.0\n\n" +
+                "A tool to help you track your learning progress and schedule your study tasks.\n\n" +
+                $"Debug - Task Level Distribution:\n";
+
+            foreach (var level in distribution)
+            {
+                message += $"• {level.Level}: {level.Count} tasks ({level.Percentage:F1}%) - {level.Completed} completed ({level.CompletionRate:F1}%)\n";
+            }
+
+            MessageBox.Show(message, "About Sharp Scheduler", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void AddTask_Click(object sender, RoutedEventArgs e)
