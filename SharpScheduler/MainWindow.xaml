@@ -12,6 +12,7 @@
     Width="1200"
     Height="700"
     WindowStartupLocation="CenterScreen"
+    Closing="Window_Closing"
     mc:Ignorable="d">
     <Window.Resources>
         <converters:NullToBoolConverter x:Key="NullToBoolConverter" />

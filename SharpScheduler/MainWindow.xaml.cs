@@ -1002,6 +1002,50 @@ namespace SharpScheduler
             Close();
         }
 
+        /// <summary>
+        /// Handles the window closing event to prompt user for save confirmation.
+        /// Demonstrates event cancellation, user interaction patterns, and data preservation.
+        /// </summary>
+        /// <param name="sender">The window that is closing</param>
+        /// <param name="e">Cancellation event arguments that can prevent window closure</param>
+        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            // Check if there are any unsaved changes by verifying if we have data
+            bool hasData = AllTasks.Any() || AllSuggestions.Any() || CurrentUser != null;
+            
+            if (hasData)
+            {
+                var result = MessageBox.Show(
+                    "Do you want to save your data before closing Sharp Scheduler?\n\n" +
+                    "• Click 'Yes' to save and close\n" +
+                    "• Click 'No' to close without saving\n" +
+                    "• Click 'Cancel' to return to the application",
+                    "Save Confirmation - Sharp Scheduler",
+                    MessageBoxButton.YesNoCancel,
+                    MessageBoxImage.Question,
+                    MessageBoxResult.Yes);
+
+                switch (result)
+                {
+                    case MessageBoxResult.Yes:
+                        // Save data before closing
+                        SaveData();
+                        // Allow the window to close
+                        break;
+                    
+                    case MessageBoxResult.No:
+                        // Close without saving - do nothing, let it close
+                        break;
+                    
+                    case MessageBoxResult.Cancel:
+                        // Cancel the closing operation
+                        e.Cancel = true;
+                        break;
+                }
+            }
+            // If no data exists, allow closing without prompting
+        }
+
 
 
         private void About_Click(object sender, RoutedEventArgs e)
