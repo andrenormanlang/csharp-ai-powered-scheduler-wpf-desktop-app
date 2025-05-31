@@ -27,22 +27,17 @@ namespace SharpScheduler.Services
 
         /// <summary>      
         /// Asynchronously loads suggestions from application data storage.        
-        /// Returns user-managed suggestions, or sample suggestions if none exist.          
+        /// Returns user-managed suggestions.          
         /// </summary>      
-        /// <returns>List of user suggestions or sample suggestions for new users</returns>  
+        /// <returns>List of user suggestions</returns>  
         /// <exception cref="DataServiceException">Thrown when suggestion loading fails</exception>
-        public async Task<List<Suggestion>> LoadSuggestionsAsync()
+        public async Task<List<Suggestion>> LoadSuggestionsAsync(string? customPath = null) 
         {
             try
             {
-                var appData = await _dataService.LoadDataAsync(_customFilePath);
+                var appData = await _dataService.LoadDataAsync(customPath);
 
-                // If user has no suggestions, provide sample suggestions for better user experience
-                if (appData.Suggestions == null || !appData.Suggestions.Any())
-                {
-                    return GetSampleSuggestions();
-                }
-
+                
                 return appData.Suggestions;
             }
             catch (Exception ex)
@@ -250,218 +245,7 @@ namespace SharpScheduler.Services
             return (total, active, byCategory, mostPopularCategory);
         }
 
-        /// <summary>        
-        /// Rank suggestions using enhanced logic with scoring system demonstrating complex algorithms.      
-        /// Showcases tuple return types, LINQ operations, and weighted scoring mechanisms.        
-        /// Uses functional programming patterns for analyzing user learning history and preferences.     
-        /// </summary>   
-        /// <param name="userTasks">User's task history for intelligent ranking analysis</param>       
-        /// <returns>Ranked suggestions with calculated scores and reasoning explanations</returns>      
-        /// <exception cref="DataServiceException">Thrown when suggestion data cannot be loaded</exception>
-        public async Task<List<(Suggestion suggestion, double score, string reason)>> GetRankedSuggestionsAsync(List<LearningTask> userTasks)
-        {
-            var suggestions = await LoadSuggestionsAsync();
-            var rankedSuggestions = new List<(Suggestion, double, string)>();
-
-            foreach (var suggestion in suggestions.Where(s => s.IsActive))
-            {
-                var historyList = userTasks.ToList();
-                var score = 0.0;
-                var reasons = new List<string>();
-
-                // Level compatibility (30% weight)
-                var levelMatch = historyList.Any(h => h.Level == suggestion.Level);
-                if (levelMatch)
-                {
-                    score += 0.3;
-                    reasons.Add("Level match");
-                }
-
-                // Priority scoring (20% weight)
-                var priorityScore = (6 - suggestion.Priority) * 0.04; // Convert 1-5 to 0.2-0 scale
-                score += priorityScore;
-                reasons.Add($"Priority {suggestion.Priority}");
-
-                // Keyword relevance (40% weight)
-                var keywordScore = 0.0;
-                foreach (var keyword in suggestion.Keywords)
-                {
-                    if (historyList.Any(h =>
-                        h.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                        h.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        keywordScore += 0.1;
-                    }
-                }
-                score += Math.Min(keywordScore, 0.4); // Cap at 40%
-                if (keywordScore > 0) reasons.Add("Keyword relevance");
-
-                // Recency bonus (10% weight)
-                var recentTasks = historyList.Where(h => h.ScheduledDate > DateTime.Now.AddDays(-7)).ToList();
-                if (recentTasks.Any())
-                {
-                    score += 0.1;
-                    reasons.Add("Recent activity");
-                }
-
-                var reasonText = string.Join(", ", reasons);
-                rankedSuggestions.Add((suggestion, score, reasonText));
-            }
-
-            return rankedSuggestions.OrderByDescending(r => r.Item2).ToList();
-        }
-
-        /// <summary>       
-        /// Process multiple suggestions with custom delegate and return tuple results.     
-        /// Demonstrates higher-order functions (delegates), tuple decomposition, and functional processing patterns.   
-        /// Uses custom processing logic via delegate parameter for flexible operation handling.      
-        /// </summary>      
-        /// <param name="processor">Custom processing delegate that returns success status and error message</param>
-        /// <returns>Processing results tuple: (processed count, successful count, failed count, error messages)</returns>    
-        /// <exception cref="DataServiceException">Thrown when suggestion data cannot be loaded</exception>
-        public async Task<(int processed, int successful, int failed, List<string> errors)> ProcessSuggestionsAsync(Func<Suggestion, (bool success, string error)> processor)
-        {
-            var suggestions = await LoadSuggestionsAsync();
-            var processed = 0;
-            var successful = 0;
-            var failed = 0;
-            var errors = new List<string>();
-
-            foreach (var suggestion in suggestions)
-            {
-                processed++;
-                var (success, error) = processor(suggestion);
-
-                if (success)
-                {
-                    successful++;
-                }
-                else
-                {
-                    failed++;
-                    if (!string.IsNullOrEmpty(error))
-                        errors.Add($"{suggestion.Title}: {error}");
-                }
-            }
-            return (processed, successful, failed, errors);
-        }
-
         #endregion
-
-        /// <summary>
-        /// Creates a list of sample suggestions for new users.
-        /// Provides diverse learning topics across different categories and difficulty levels.
-        /// </summary>
-        /// <returns>List of sample suggestions</returns>
-        private static List<Suggestion> GetSampleSuggestions()
-        {
-            return new List<Suggestion>
-            {
-                new Suggestion
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    Title = "Learn C# Fundamentals",
-                    Description = "Master the basics of C# programming including variables, data types, and control structures.",
-                    Category = "Programming Basics",
-                    Keywords = new List<string> { "C#", "fundamentals", "variables", "data types" },
-                    Level = TopicLevel.Beginner,
-                    EstimatedDuration = 20,
-                    Priority = 1,
-                    IsActive = true,
-                    CreatedDate = DateTime.Now
-                },
-                new Suggestion
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    Title = "Object-Oriented Programming in C#",
-                    Description = "Learn OOP concepts including classes, inheritance, polymorphism, and encapsulation.",
-                    Category = "Programming Concepts",
-                    Keywords = new List<string> { "OOP", "classes", "inheritance", "polymorphism" },
-                    Level = TopicLevel.Intermediate,
-                    EstimatedDuration = 25,
-                    Priority = 1,
-                    IsActive = true,
-                    CreatedDate = DateTime.Now
-                },
-                new Suggestion
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    Title = "Collections and LINQ",
-                    Description = "Master C# collections (List, Dictionary, etc.) and Language Integrated Query (LINQ).",
-                    Category = "Data Structures",
-                    Keywords = new List<string> { "collections", "LINQ", "list", "dictionary" },
-                    Level = TopicLevel.Advanced,
-                    EstimatedDuration = 15,
-                    Priority = 2,
-                    IsActive = true,
-                    CreatedDate = DateTime.Now
-                },
-                new Suggestion
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    Title = "Exception Handling",
-                    Description = "Learn proper error handling techniques using try-catch blocks and custom exceptions.",
-                    Category = "Error Handling",
-                    Keywords = new List<string> { "exceptions", "try-catch", "error handling" },
-                    Level = TopicLevel.Intermediate,
-                    EstimatedDuration = 10,
-                    Priority = 2,
-                    IsActive = true,
-                    CreatedDate = DateTime.Now
-                },
-                new Suggestion
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    Title = "File I/O and Serialization",
-                    Description = "Work with files, streams, and data serialization in C# applications.",
-                    Category = "File Operations",
-                    Keywords = new List<string> { "file IO", "streams", "serialization", "JSON" },
-                    Level = TopicLevel.Advanced,
-                    EstimatedDuration = 12,
-                    Priority = 2,
-                    IsActive = true,
-                    CreatedDate = DateTime.Now
-                },
-                new Suggestion
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    Title = "Async Programming with async/await",
-                    Description = "Master asynchronous programming patterns for responsive applications.",
-                    Category = "Advanced Concepts",
-                    Keywords = new List<string> { "async", "await", "tasks", "threading" },
-                    Level = TopicLevel.Advanced,
-                    EstimatedDuration = 18,
-                    Priority = 3,
-                    IsActive = true,
-                    CreatedDate = DateTime.Now
-                },
-                new Suggestion
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    Title = "WPF User Interface Design",
-                    Description = "Create desktop applications with Windows Presentation Foundation (WPF).",
-                    Category = "User Interface",
-                    Keywords = new List<string> { "WPF", "UI", "XAML", "desktop" },
-                    Level = TopicLevel.Advanced,
-                    EstimatedDuration = 22,
-                    Priority = 3,
-                    IsActive = true,
-                    CreatedDate = DateTime.Now
-                },
-                new Suggestion
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    Title = "Unit Testing with NUnit",
-                    Description = "Learn to write effective unit tests to ensure code quality and reliability.",
-                    Category = "Testing",
-                    Keywords = new List<string> { "unit testing", "NUnit", "TDD", "testing" },
-                    Level = TopicLevel.Intermediate,
-                    EstimatedDuration = 14,
-                    Priority = 2,
-                    IsActive = true,
-                    CreatedDate = DateTime.Now
-                }
-            };
-        }
+               
     }
 }

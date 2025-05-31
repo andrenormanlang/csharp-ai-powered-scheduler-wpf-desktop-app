@@ -37,11 +37,13 @@ SharpScheduler/
 │   ├── User.cs                   # User profile with weekly goals and property notifications
 │   ├── Suggestion.cs             # Learning topic suggestions with advanced features
 │   ├── ApplicationData.cs        # Data container for JSON serialization
+│   ├── ISchedulable.cs           # Interface for schedulable entities
+│   ├── LevelDistribution.cs      # Enum for task difficulty levels
 │   └── WeekSummary.cs            # Week navigation summary with task statistics
 ├── Services/
 │   ├── DataService.cs           # Advanced data persistence with async operations
 │   ├── DataServiceException.cs  # Custom exception handling for data operations
-│   └── SuggestionService.cs     # Intelligent recommendation engine with analytics
+│   └── SuggestionService.cs     # Suggestion management and recommendation engine
 ├── Views/
 │   ├── TaskDetailsWindow.xaml   # Advanced task editing dialog with suggestion conversion
 │   ├── TaskDetailsWindow.xaml.cs
@@ -49,11 +51,10 @@ SharpScheduler/
 │   └── SuggestionDetailsWindow.xaml.cs
 ├── Converters/
 │   ├── NullToBoolConverter.cs   # XAML null-to-boolean converter
+│   ├── PrerequisitesToStringConverter.cs # Converts prerequisites to string for display
 │   └── CompletionToBrushConverter.cs # Visual completion status indicators
 ├── bin/Debug/net9.0-windows/
-│   ├── basic-sample.json        # Beginner-friendly sample data
-│   ├── learning-schedule.json   # Advanced C# 15-day curriculum
-│   └── comprehensive-learning-schedule.json # Extended course content
+│   └── sample.json # Sample data for testing and demonstration
 ├── MainWindow.xaml              # Main application UI with 5 tabs and hybrid checkbox validation
 ├── MainWindow.xaml.cs           # Main window logic with advanced event handling
 └── App.xaml                     # Application resources and custom styling
@@ -128,7 +129,7 @@ Robust JSON-based data management with:
 
 - **Error Handling**: Custom DataServiceException for graceful error recovery
 - **File Operations**: New, Open, Save, Save As functionality with async operations
-- **Sample Data**: Three comprehensive JSON files for different learning scenarios
+- **Sample Data**: For easy testing and demonstration
 - **Async Operations**: Non-blocking file I/O with proper exception handling
 - **Data Integrity**: Comprehensive validation and error recovery mechanisms
 
@@ -160,7 +161,7 @@ Robust JSON-based data management with:
 
 1. **Launch** the application
 2. **Navigate** to e → Open
-3. **Select** o   - `test-schedule-with-suggestions.json` - Basic learning schedule with suggestions.j   - `csharp-course-schedule.json` - Advanced C# 6 month course scheduleson` - Extended course content
+3. **Select** o   - `sample.json`  - Advanced C# 6 month course scheduleson` - Extended course content
 4. **Explore** the pre-populated tasks and features
 
 ## 📋 Usage Guide
@@ -308,13 +309,11 @@ The application showcases practical usage of:
 - ✅ **Advanced Data Binding** with ObservableCollection, INotifyPropertyChanged, and two-way binding
 - ✅ **Custom XAML Converters** for UI data transformation (NullToBoolConverter, CompletionToBrushConverter)
 - ✅ **Robust Exception Handling** with custom DataServiceException and graceful error recovery
-- ✅ **Intelligent Recommendation Engine** analyzing completion patterns with tuple-based analytics
 - ✅ **Comprehensive JSON Persistence** with async file operations and data integrity validation
 - ✅ **Real-time UI Updates** with property change notifications and collection change events
 - ✅ **Enhanced Week Navigation Logic** with WeekSummary model and advanced date calculations
-- ✅ **Multiple Sample Data Integration** with three different learning scenarios
 - ✅ **Hybrid Checkbox Validation** combining traditional WPF styling with user-friendly validation messages
-- ✅ **Advanced Suggestion Management** with full CRUD operations, search, and category filtering
+- ✅ *** Suggestion Management** with full CRUD operations, search, and category filtering
 - ✅ **Task-Suggestion Bidirectional Conversion** for flexible learning path planning
 - ✅ **Modern C# Feature Integration** including records, tuples, pattern matching, and async/await
 - ✅ **Professional Event Handling** with PreviewMouseDown for sophisticated user interaction
@@ -335,7 +334,7 @@ The application showcases practical usage of:
 
 ## 🎯 Educational Purpose & Learning Outcomes
 
-Created as an **Advanced C# & .NET Learning Project** demonstrating:
+Created as an **C# Learning Project** demonstrating:
 
 ### Core Concepts
 

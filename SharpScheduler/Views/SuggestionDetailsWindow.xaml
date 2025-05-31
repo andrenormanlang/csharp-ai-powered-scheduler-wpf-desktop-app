@@ -70,12 +70,12 @@
                 <TextBlock Text="Description *" FontWeight="SemiBold" Margin="0,0,0,5" />
                 <TextBox x:Name="DescriptionTextBox" 
                          Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" 
-                         Height="80" 
+                         Height="120" 
                          Margin="0,0,0,15" 
                          Padding="8" 
                          TextWrapping="Wrap" 
                          AcceptsReturn="True" 
-                         VerticalScrollBarVisibility="Auto" />
+                         VerticalScrollBarVisibility="Auto"/>
 
                 <!-- Category -->
                 <TextBlock Text="Category *" FontWeight="SemiBold" Margin="0,0,0,5" />
@@ -124,7 +124,7 @@
                 <TextBlock Text="Prerequisites" FontWeight="SemiBold" Margin="0,0,0,5" />
                 <TextBox x:Name="PrerequisitesTextBox" 
                          Text="{Binding PrerequisitesText, UpdateSourceTrigger=PropertyChanged}" 
-                         Height="60" 
+                         Height="100" 
                          Margin="0,0,0,15" 
                          Padding="8" 
                          TextWrapping="Wrap" 

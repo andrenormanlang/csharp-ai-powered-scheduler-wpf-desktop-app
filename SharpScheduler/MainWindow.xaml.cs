@@ -665,8 +665,11 @@ namespace SharpScheduler
         {
             try
             {
+                // Determine the file to load from (uses _currentFile if set, otherwise null for default)
+                string? effectiveFilePath = !string.IsNullOrEmpty(_currentFile) ? _currentFile : null;
+
                 // Load core application data (UserProfile and Tasks)
-                var data = await _dataService.LoadDataAsync(!string.IsNullOrEmpty(_currentFile) ? _currentFile : null);
+                var data = await _dataService.LoadDataAsync(effectiveFilePath);
                 if (data.UserProfile != null)
                     CurrentUser = data.UserProfile;
 
@@ -677,8 +680,8 @@ namespace SharpScheduler
                 UpdateStatistics();
                 UpdateAllDayProperties();
 
-                // This ensures that either persisted suggestions or sample suggestions are loaded, depending on the DataService's underlying file state.
-                AllSuggestions = new ObservableCollection<Suggestion>(await _suggestionService.LoadSuggestionsAsync());
+                // Load suggestions explicitly using the effective file path
+                AllSuggestions = new ObservableCollection<Suggestion>(await _suggestionService.LoadSuggestionsAsync(effectiveFilePath)); 
 
                 // Now that AllTasks and AllSuggestions are loaded, refresh suggested tasks
                 await RefreshSuggestionsAsync();
@@ -1012,7 +1015,7 @@ namespace SharpScheduler
         {
             // Check if there are any unsaved changes by verifying if we have data
             bool hasData = AllTasks.Any() || AllSuggestions.Any() || CurrentUser != null;
-            
+
             if (hasData)
             {
                 var result = MessageBox.Show(
@@ -1032,11 +1035,11 @@ namespace SharpScheduler
                         SaveData();
                         // Allow the window to close
                         break;
-                    
+
                     case MessageBoxResult.No:
                         // Close without saving - do nothing, let it close
                         break;
-                    
+
                     case MessageBoxResult.Cancel:
                         // Cancel the closing operation
                         e.Cancel = true;

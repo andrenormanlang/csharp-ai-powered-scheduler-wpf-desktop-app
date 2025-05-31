@@ -10,7 +10,7 @@
     mc:Ignorable="d"
     Title="Task Details" 
     Width="500" 
-    Height="400"
+    Height="450"
     WindowStartupLocation="CenterOwner"    x:Name="taskDetailsWindow">
     
     <Window.Resources>
