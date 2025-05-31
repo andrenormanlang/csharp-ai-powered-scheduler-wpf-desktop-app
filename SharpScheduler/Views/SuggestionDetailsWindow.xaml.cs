@@ -92,7 +92,7 @@ namespace SharpScheduler.Views
                 Id = Guid.NewGuid().ToString(),
                 Title = "",
                 Description = "",
-                Category = "",
+                Category = "General",
                 Level = TopicLevel.Intermediate,
                 Priority = 5,
                 Keywords = new List<string>(),

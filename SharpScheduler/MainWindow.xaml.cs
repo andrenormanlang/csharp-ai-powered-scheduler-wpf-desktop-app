@@ -412,10 +412,16 @@ namespace SharpScheduler
         /// </summary>
         private void UpdateSuggestionStatistics()
         {
-            // Update available categories
             var categories = AllSuggestions.Select(s => s.Category).Distinct().OrderBy(c => c).ToList();
             categories.Insert(0, "All Categories");
             AvailableCategories = new ObservableCollection<string>(categories);
+
+            // Ensure SelectedCategory is one of the valid options, especially "All Categories" on refresh
+            // This handles cases where it might have been an empty string or a non-existent category
+            if (!AvailableCategories.Contains(SelectedCategory) || string.IsNullOrEmpty(SelectedCategory))
+            {
+                SelectedCategory = "All Categories"; 
+            }
         }
 
         #region Real-time Progress Updates
@@ -681,7 +687,7 @@ namespace SharpScheduler
                 UpdateAllDayProperties();
 
                 // Load suggestions explicitly using the effective file path
-                AllSuggestions = new ObservableCollection<Suggestion>(await _suggestionService.LoadSuggestionsAsync(effectiveFilePath)); 
+                AllSuggestions = new ObservableCollection<Suggestion>(await _suggestionService.LoadSuggestionsAsync(effectiveFilePath));
 
                 // Now that AllTasks and AllSuggestions are loaded, refresh suggested tasks
                 await RefreshSuggestionsAsync();

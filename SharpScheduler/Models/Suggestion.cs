@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
+using System.ComponentModel; // Add this namespace
 using System.Linq;
+using System.Runtime.CompilerServices; // Add this namespace for [CallerMemberName]
 
 namespace SharpScheduler.Models
-{    /// <summary>
-     /// Represents a learning topic suggestion with categorization and keywords
-     /// Implements ISchedulable for shared scheduling behavior
-     /// </summary>
-    public record Suggestion : ISchedulable
+{
+    /// <summary>
+    /// Represents a learning topic suggestion with categorization and keywords
+    /// Implements ISchedulable for shared scheduling behavior
+    /// </summary>
+    public record Suggestion : ISchedulable, INotifyPropertyChanged // Implement INotifyPropertyChanged
     {
         public string Id { get; init; } = Guid.NewGuid().ToString();
 
@@ -17,46 +19,88 @@ namespace SharpScheduler.Models
         private string _description = string.Empty;
         private DateTime _scheduledDate = DateTime.Today;
         private bool _isCompleted = false;
-        private TopicLevel _level = TopicLevel.Advanced; public string Title
+        private TopicLevel _level = TopicLevel.Advanced;
+
+        public string Title
         {
             get => _title;
-            set => _title = value;
+            set
+            {
+                if (_title != value) // Only update if value actually changes
+                {
+                    _title = value;
+                    OnPropertyChanged(); // Notify UI
+                }
+            }
         }
 
         public string Description
         {
             get => _description;
-            set => _description = value;
+            set
+            {
+                if (_description != value)
+                {
+                    _description = value;
+                    OnPropertyChanged(); // Notify UI
+                }
+            }
         }
 
         public DateTime ScheduledDate
         {
             get => _scheduledDate;
-            set => _scheduledDate = value;
+            set
+            {
+                if (_scheduledDate != value)
+                {
+                    _scheduledDate = value;
+                    OnPropertyChanged(); // Notify UI
+                }
+            }
         }
 
         public bool IsCompleted
         {
             get => _isCompleted;
-            set => _isCompleted = value;
+            set
+            {
+                if (_isCompleted != value)
+                {
+                    _isCompleted = value;
+                    OnPropertyChanged(); // Notify UI
+                }
+            }
         }
 
         public TopicLevel Level
         {
             get => _level;
-            set => _level = value;
+            set
+            {
+                if (_level != value)
+                {
+                    _level = value;
+                    OnPropertyChanged(); // Notify UI
+                }
+            }
         }
 
-        // Existing suggestion-specific properties
+        // For `init` properties (like Category, Keywords, etc.), they can only be set during object construction.
+        // If these values change, it implies that a *new* Suggestion record is being created (e.g., using 'with' expressions)
+        // and replacing the old one in the collection, or the collection itself is reloaded.
+        // Therefore, INotifyPropertyChanged is not typically implemented for `init` properties.
         public string Category { get; init; } = "General";
         public List<string> Keywords { get; init; } = new();
         public List<string> Prerequisites { get; init; } = new();
         public int Priority { get; init; } = 1; // 1-5 priority level (1=highest, 5=lowest)
         public int EstimatedDuration { get; init; } = 2; // Duration in hours
         public bool IsActive { get; init; } = true;
-        public DateTime CreatedDate { get; init; } = DateTime.Now;        /// <summary>
-                                                                          /// Gets a comma-separated display string of keywords for UI binding
-                                                                          /// </summary>
+        public DateTime CreatedDate { get; init; } = DateTime.Now;
+
+        /// <summary>
+        /// Gets a comma-separated display string of keywords for UI binding
+        /// </summary>
         public string KeywordsDisplay => Keywords.Any() ? string.Join(", ", Keywords) : "None";
 
         /// <summary>
@@ -79,10 +123,12 @@ namespace SharpScheduler.Models
         {
             Title = title;
             Description = description;
+            // For init properties, assign directly in constructor
             Category = category;
             Keywords = keywords ?? new List<string>();
             Level = level;
             Priority = priority;
+            // Other init properties will use their default initializers
         }
 
         /// <summary>
@@ -117,7 +163,7 @@ namespace SharpScheduler.Models
         /// <param name="date">The date to schedule the suggestion</param>
         public void Schedule(DateTime date)
         {
-            ScheduledDate = date;
+            ScheduledDate = date; // This will now trigger OnPropertyChanged
         }
 
         /// <summary>
@@ -125,7 +171,7 @@ namespace SharpScheduler.Models
         /// </summary>
         public void MarkCompleted()
         {
-            IsCompleted = true;
+            IsCompleted = true; // This will now trigger OnPropertyChanged
         }
 
         /// <summary>
@@ -137,6 +183,21 @@ namespace SharpScheduler.Models
         {
             return (Title, ScheduledDate, IsCompleted);
         }
+
+        #region INotifyPropertyChanged Implementation
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        /// <summary>
+        /// Raises the PropertyChanged event to notify UI of property changes.
+        /// </summary>
+        /// <param name="propertyName">The name of the property that changed.</param>
+        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        #endregion
     }
 
     /// <summary>
