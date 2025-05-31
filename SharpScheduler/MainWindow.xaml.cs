@@ -420,7 +420,7 @@ namespace SharpScheduler
             // This handles cases where it might have been an empty string or a non-existent category
             if (!AvailableCategories.Contains(SelectedCategory) || string.IsNullOrEmpty(SelectedCategory))
             {
-                SelectedCategory = "All Categories"; 
+                SelectedCategory = "All Categories";
             }
         }
 
@@ -1103,6 +1103,20 @@ namespace SharpScheduler
 
             if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
             {
+                // Additional validation: Ensure the task date is not in the past
+                if (task.ScheduledDate.Date < DateTime.Today)
+                {
+                    MessageBox.Show(
+                        $"Cannot add task with past date.\n\n" +
+                        $"Selected Date: {task.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
+                        $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
+                        $"Please reschedule the task for today or a future date.",
+                        "Past Date Not Allowed",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+
                 AllTasks.Add(task);
                 SaveData();
             }
@@ -1184,6 +1198,20 @@ namespace SharpScheduler
                 var detailsWindow = new TaskDetailsWindow(newTask, isFromSuggestion: true);
                 if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
                 {
+                    // Additional validation: Ensure the task date is not in the past
+                    if (newTask.ScheduledDate.Date < DateTime.Today)
+                    {
+                        MessageBox.Show(
+                            $"Cannot add suggested task with past date.\n\n" +
+                            $"Selected Date: {newTask.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
+                            $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
+                            $"Please reschedule the task for today or a future date.",
+                            "Past Date Not Allowed",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Warning);
+                        return;
+                    }
+
                     AllTasks.Add(newTask);
 
                     // Remove the suggestion from the SuggestedTasks list since it's now been converted to an active task
@@ -1317,6 +1345,20 @@ namespace SharpScheduler
                 var detailsWindow = new TaskDetailsWindow(newTask, isFromSuggestion: true);
                 if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
                 {
+                    // Additional validation: Ensure the task date is not in the past
+                    if (newTask.ScheduledDate.Date < DateTime.Today)
+                    {
+                        MessageBox.Show(
+                            $"Cannot add suggestion to calendar with past date.\n\n" +
+                            $"Selected Date: {newTask.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
+                            $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
+                            $"Please reschedule the task for today or a future date.",
+                            "Past Date Not Allowed",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Warning);
+                        return;
+                    }
+
                     AllTasks.Add(newTask);
 
                     // Remove the suggestion from both SuggestedTasks and AllSuggestions collections

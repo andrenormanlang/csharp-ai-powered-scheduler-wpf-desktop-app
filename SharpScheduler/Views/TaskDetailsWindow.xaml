@@ -47,10 +47,11 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            
-            <StackPanel Grid.Column="0">
+              <StackPanel Grid.Column="0">
                 <TextBlock Text="Scheduled Date:" Margin="0,0,0,5"/>
-                <DatePicker SelectedDate="{Binding ScheduledDate}" Margin="0,0,10,15"/>
+                <DatePicker SelectedDate="{Binding ScheduledDate}" 
+                           DisplayDateStart="{x:Static sys:DateTime.Today}"
+                           Margin="0,0,10,15"/>
             </StackPanel>
             
             <StackPanel Grid.Column="1">                <TextBlock Text="Topic Level:" Margin="0,0,0,5"/>

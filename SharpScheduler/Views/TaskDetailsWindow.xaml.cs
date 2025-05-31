@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using SharpScheduler.Models;
 
@@ -59,6 +60,20 @@ namespace SharpScheduler.Views
         /// </summary>
         private void SaveButton_Click(object sender, RoutedEventArgs e)
         {
+            // Validate that the scheduled date is not in the past
+            if (Task.ScheduledDate.Date < DateTime.Today)
+            {
+                MessageBox.Show(
+                    $"You cannot schedule a task for a past date.\n\n" +
+                    $"Selected Date: {Task.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
+                    $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
+                    $"Please select today's date or a future date.",
+                    "Past Date Not Allowed",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+
             DialogResult = true;
             Close();
         }
