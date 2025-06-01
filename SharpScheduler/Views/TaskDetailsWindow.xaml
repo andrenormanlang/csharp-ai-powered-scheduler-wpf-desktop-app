@@ -6,11 +6,12 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"    xmlns:models="clr-namespace:SharpScheduler.Models"
     xmlns:views="clr-namespace:SharpScheduler.Views"
+    xmlns:converters="clr-namespace:SharpScheduler.Converters"
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     mc:Ignorable="d"
     Title="Task Details" 
-    Width="500" 
-    Height="450"
+    Width="550" 
+    Height="600"
     WindowStartupLocation="CenterOwner"    x:Name="taskDetailsWindow">
     
     <Window.Resources>
@@ -20,10 +21,16 @@
                 <x:Type TypeName="models:TopicLevel"/>
             </ObjectDataProvider.MethodParameters>
         </ObjectDataProvider>
+        <converters:PrerequisitesToStringConverter x:Key="PrerequisitesToStringConverter"/>
+        <converters:StringListConverter x:Key="StringListConverter"/>
     </Window.Resources>
     
     <Grid Margin="20">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -61,11 +68,51 @@
             </StackPanel>
         </Grid>
         
-        <CheckBox x:Name="CompletedCheckBox" Grid.Row="5" Content="Mark as Completed" 
+        <!-- Priority and Duration Row -->
+        <Grid Grid.Row="5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Priority (1=Highest, 5=Lowest):" Margin="0,0,0,5"/>
+                <ComboBox SelectedValue="{Binding Priority}" SelectedValuePath="Tag" Margin="0,0,10,15">
+                    <ComboBoxItem Content="1 - Highest" Tag="1"/>
+                    <ComboBoxItem Content="2 - High" Tag="2"/>
+                    <ComboBoxItem Content="3 - Medium" Tag="3"/>
+                    <ComboBoxItem Content="4 - Low" Tag="4"/>
+                    <ComboBoxItem Content="5 - Lowest" Tag="5"/>
+                </ComboBox>
+            </StackPanel>
+            
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="Estimated Duration (hours):" Margin="0,0,0,5"/>
+                <TextBox Text="{Binding EstimatedDuration, UpdateSourceTrigger=PropertyChanged}" 
+                         Margin="0,0,0,15" Padding="5"
+                         ToolTip="Enter estimated hours to complete this task"/>
+            </StackPanel>
+        </Grid>
+        
+        <!-- Prerequisites Row -->
+        <TextBlock Grid.Row="6" Text="Prerequisites (comma-separated):" Margin="0,0,0,5"/>
+        <TextBox Grid.Row="7" x:Name="PrerequisitesTextBox" 
+                 Text="{Binding Prerequisites, Converter={StaticResource StringListConverter}, UpdateSourceTrigger=PropertyChanged}" 
+                 Margin="0,0,0,15" Padding="5" Height="60" TextWrapping="Wrap" AcceptsReturn="True"
+                 ToolTip="Enter prerequisite topics separated by commas"/>
+        
+        <!-- Keywords Row -->
+        <TextBlock Grid.Row="8" Text="Keywords (comma-separated):" Margin="0,0,0,5"/>
+        <TextBox Grid.Row="9" x:Name="KeywordsTextBox" 
+                 Text="{Binding Keywords, Converter={StaticResource StringListConverter}, UpdateSourceTrigger=PropertyChanged}" 
+                 Margin="0,0,0,15" Padding="5" Height="60" TextWrapping="Wrap" AcceptsReturn="True"
+                 ToolTip="Enter relevant keywords separated by commas"/>
+        
+        <CheckBox x:Name="CompletedCheckBox" Grid.Row="10" Content="Mark as Completed" 
                   IsChecked="{Binding IsCompleted}" 
                   VerticalAlignment="Top" Margin="0,10,0,0"/>
         
-        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
+        <StackPanel Grid.Row="11" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
             <Button x:Name="SendToSuggestionsButton" Content="📚 Send to Suggestions" 
                     Click="SendToSuggestionsButton_Click" 
                     Margin="0,0,10,0" Padding="15,5" Background="#2196F3" Foreground="White"

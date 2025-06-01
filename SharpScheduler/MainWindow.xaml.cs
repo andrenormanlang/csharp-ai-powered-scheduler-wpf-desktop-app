@@ -882,8 +882,7 @@ namespace SharpScheduler
         private async Task HandleSendToSuggestions(LearningTask task)
         {
             try
-            {
-                // Convert LearningTask to Suggestion
+            {                // Convert LearningTask to Suggestion
                 var suggestion = new Suggestion
                 {
                     Id = Guid.NewGuid().ToString(),
@@ -891,11 +890,12 @@ namespace SharpScheduler
                     Description = task.Description,
                     Category = "Completed Tasks", // Default category for tasks sent to suggestions
                     Level = task.Level,
-                    Priority = 3, // Medium priority as default
-                    Keywords = new List<string> { task.Level.ToString().ToLower() },                Prerequisites = new List<string>(),
-                    EstimatedDuration = 2, // Default 2 hours
+                    Priority = task.Priority,
+                    Keywords = task.Keywords,
+                    Prerequisites = task.Prerequisites,
+                    EstimatedDuration = task.EstimatedDuration,
                     IsActive = true
-                };                // Add to suggestion service
+                };// Add to suggestion service
                 await _suggestionService.AddSuggestionAsync(suggestion, _currentFile);
 
                 // Ask user if they want to remove the task from their schedule
@@ -1081,14 +1081,12 @@ namespace SharpScheduler
 
             MessageBox.Show(aboutMessage, "About Sharp Scheduler",
                 MessageBoxButton.OK, MessageBoxImage.Information);
-        }
-
-        /// <summary>
-        /// Handles Add Task button click to create and configure a new learning task.
-        /// Demonstrates dialog patterns, object creation, and conditional data operations.
-        /// </summary>
-        /// <param name="sender">The button that triggered the event</param>
-        /// <param name="e">Event arguments containing routing information</param>
+        }        /// <summary>
+                 /// Handles Add Task button click to create and configure a new learning task.
+                 /// Demonstrates dialog patterns, object creation, and conditional data operations.
+                 /// </summary>
+                 /// <param name="sender">The button that triggered the event</param>
+                 /// <param name="e">Event arguments containing routing information</param>
         private void AddTask_Click(object sender, RoutedEventArgs e)
         {
             var task = new LearningTask("New Task", "", DateTime.Today, TopicLevel.Intermediate);
@@ -1185,7 +1183,12 @@ namespace SharpScheduler
                     suggestedTask.Title,
                     suggestedTask.Description,
                     DateTime.Today, // This will be editable in the TaskDetailsWindow
-                    suggestedTask.Level
+                    suggestedTask.Level,
+                    isCompleted: false,
+                    priority: suggestedTask.Priority,
+                    estimatedDuration: suggestedTask.EstimatedDuration,
+                    prerequisites: suggestedTask.Prerequisites,
+                    keywords: suggestedTask.Keywords
                 );
 
                 var detailsWindow = new TaskDetailsWindow(newTask, isFromSuggestion: true);
@@ -1261,7 +1264,7 @@ namespace SharpScheduler
         private async void AddNewSuggestion_Click(object sender, RoutedEventArgs e)
         {
             var existingCategories = AllSuggestions.Select(s => s.Category).Distinct();
-            var detailsWindow = new SuggestionDetailsWindow(null, existingCategories);            if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
+            var detailsWindow = new SuggestionDetailsWindow(null, existingCategories); if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
             {
                 try
                 {                    // Add the new suggestion
@@ -1305,7 +1308,8 @@ namespace SharpScheduler
 
             if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
             {
-                try                {                    // Update the suggestion
+                try
+                {                    // Update the suggestion
                     await _suggestionService.UpdateSuggestionAsync(detailsWindow.ResultSuggestion.Id, detailsWindow.ResultSuggestion, _currentFile);
                     // Reload data to get the updated suggestions
                     LoadData();
@@ -1329,7 +1333,12 @@ namespace SharpScheduler
                     suggestion.Title,
                     suggestion.Description,
                     DateTime.Today, // This will be editable in the TaskDetailsWindow
-                    suggestion.Level
+                    suggestion.Level,
+                    isCompleted: false,
+                    priority: suggestion.Priority,
+                    estimatedDuration: suggestion.EstimatedDuration,
+                    prerequisites: suggestion.Prerequisites,
+                    keywords: suggestion.Keywords
                 );
 
                 var detailsWindow = new TaskDetailsWindow(newTask, isFromSuggestion: true);
@@ -1472,7 +1481,7 @@ namespace SharpScheduler
                 Mouse.OverrideCursor = Cursors.Wait;
 
                 // Get enhanced analytics using tuples and async patterns
-                var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();                var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();                // Get suggestion analytics
+                var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics(); var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();                // Get suggestion analytics
                 var analytics = await _suggestionService.GetSuggestionAnalyticsAsync(_currentFile);
 
                 // Pattern matching for dynamic status messages

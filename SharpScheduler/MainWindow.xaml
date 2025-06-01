@@ -309,6 +309,7 @@
                                         <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
                                             <StackPanel>
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
                                                 <TextBlock FontSize="10" Text="{Binding Level}" />
                                                 <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
                                                     <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
@@ -326,6 +327,7 @@
                                         <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
                                             <StackPanel>
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
                                                 <TextBlock FontSize="10" Text="{Binding Level}" />
                                                 <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
                                                     <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
@@ -343,6 +345,7 @@
                                         <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
                                             <StackPanel>
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
                                                 <TextBlock FontSize="10" Text="{Binding Level}" />
                                                 <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
                                                     <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
@@ -360,6 +363,7 @@
                                         <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
                                             <StackPanel>
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
                                                 <TextBlock FontSize="10" Text="{Binding Level}" />
                                                 <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
                                                     <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
@@ -377,6 +381,7 @@
                                         <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
                                             <StackPanel>
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
                                                 <TextBlock FontSize="10" Text="{Binding Level}" />
                                                 <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
                                                     <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
@@ -394,6 +399,7 @@
                                         <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
                                             <StackPanel>
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
                                                 <TextBlock FontSize="10" Text="{Binding Level}" />
                                                 <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
                                                     <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
@@ -411,6 +417,7 @@
                                         <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
                                             <StackPanel>
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
                                                 <TextBlock FontSize="10" Text="{Binding Level}" />
                                                 <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
                                                     <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />

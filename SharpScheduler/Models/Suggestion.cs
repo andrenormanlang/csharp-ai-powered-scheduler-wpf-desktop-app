@@ -138,7 +138,9 @@ namespace SharpScheduler.Models
         /// <returns>A new LearningTask based on this suggestion</returns>
         public LearningTask ToLearningTask(DateTime scheduledDate)
         {
-            return new LearningTask(Title, Description, scheduledDate, Level);
+            return new LearningTask(Title, Description, scheduledDate, Level,
+                isCompleted: false, priority: Priority, estimatedDuration: EstimatedDuration,
+                prerequisites: Prerequisites, keywords: Keywords);
         }
 
         /// <summary>
