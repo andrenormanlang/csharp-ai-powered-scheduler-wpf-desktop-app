@@ -51,15 +51,17 @@ namespace SharpScheduler.Services
         /// Updates the last modified timestamp for data tracking.     /// Educational focus: Data persistence patterns and coordinated updates across data models.     
         /// </summary>           
         /// <param name="suggestions">List of suggestions to save</param> 
+        /// <param name="customPath">Optional custom file path for this operation</param>
         /// <exception cref="DataServiceException">Thrown when suggestion saving fails</exception>
-        public async Task SaveSuggestionsAsync(List<Suggestion> suggestions)
+        public async Task SaveSuggestionsAsync(List<Suggestion> suggestions, string? customPath = null)
         {
             try
             {
-                var appData = await _dataService.LoadDataAsync(_customFilePath);
+                var filePath = customPath ?? _customFilePath;
+                var appData = await _dataService.LoadDataAsync(filePath);
                 appData.Suggestions = suggestions;
                 appData.LastUpdated = DateTime.Now;
-                await _dataService.SaveDataAsync(appData, _customFilePath);
+                await _dataService.SaveDataAsync(appData, filePath);
             }
             catch (Exception ex)
             {
@@ -167,15 +169,16 @@ namespace SharpScheduler.Services
         /// Demonstrates record type mutation using 'with' expressions and GUID generation.    
         /// Updates persistent storage asynchronously after modification.       
         /// </summary>
-        /// <param name="suggestion">Suggestion to add (ID will be auto-generated)</param>      
+        /// <param name="suggestion">Suggestion to add (ID will be auto-generated)</param>
+        /// <param name="customPath">Optional custom file path for this operation</param>
         /// <returns>The newly created suggestion with assigned ID</returns>
         /// <exception cref="DataServiceException">Thrown when suggestion cannot be saved</exception>
-        public async Task<Suggestion> AddSuggestionAsync(Suggestion suggestion)
+        public async Task<Suggestion> AddSuggestionAsync(Suggestion suggestion, string? customPath = null)
         {
-            var allSuggestions = await LoadSuggestionsAsync();
+            var allSuggestions = await LoadSuggestionsAsync(customPath);
             var newSuggestion = suggestion with { Id = Guid.NewGuid().ToString() };
             allSuggestions.Add(newSuggestion);
-            await SaveSuggestionsAsync(allSuggestions);
+            await SaveSuggestionsAsync(allSuggestions, customPath);
             return newSuggestion;
         }
 
@@ -186,11 +189,12 @@ namespace SharpScheduler.Services
         /// </summary>  
         /// <param name="id">Unique identifier of the suggestion to update</param>   
         /// <param name="updatedSuggestion">Updated suggestion data (ID will be preserved)</param>    
+        /// <param name="customPath">Optional custom file path for this operation</param>
         /// <returns>Updated suggestion instance, or null if not found</returns> 
         /// <exception cref="DataServiceException">Thrown when suggestion cannot be saved</exception>
-        public async Task<Suggestion?> UpdateSuggestionAsync(string id, Suggestion updatedSuggestion)
+        public async Task<Suggestion?> UpdateSuggestionAsync(string id, Suggestion updatedSuggestion, string? customPath = null)
         {
-            var allSuggestions = await LoadSuggestionsAsync();
+            var allSuggestions = await LoadSuggestionsAsync(customPath);
             var index = allSuggestions.FindIndex(s => s.Id == id);
 
             if (index == -1)
@@ -198,7 +202,7 @@ namespace SharpScheduler.Services
 
             var updated = updatedSuggestion with { Id = id };
             allSuggestions[index] = updated;
-            await SaveSuggestionsAsync(allSuggestions);
+            await SaveSuggestionsAsync(allSuggestions, customPath);
             return updated;
         }
 
@@ -208,17 +212,18 @@ namespace SharpScheduler.Services
         /// Returns success indicator for operation feedback.      
         /// </summary>  
         /// <param name="id">Unique identifier of the suggestion to remove</param>      
+        /// <param name="customPath">Optional custom file path for this operation</param>
         /// <returns>True if suggestion was found and removed, false otherwise</returns>      
         /// <exception cref="DataServiceException">Thrown when changes cannot be persisted</exception>
-        public async Task<bool> RemoveSuggestionAsync(string id)
+        public async Task<bool> RemoveSuggestionAsync(string id, string? customPath = null)
         {
-            var allSuggestions = await LoadSuggestionsAsync();
+            var allSuggestions = await LoadSuggestionsAsync(customPath);
             var removed = allSuggestions.RemoveAll(s => s.Id == id) > 0;
 
             if (!removed)
                 return false;
 
-            await SaveSuggestionsAsync(allSuggestions);
+            await SaveSuggestionsAsync(allSuggestions, customPath);
             return true;
         }
 
@@ -229,11 +234,12 @@ namespace SharpScheduler.Services
         /// Showcases named tuple elements for improved code readability and maintainability.
         /// Uses LINQ GroupBy operations for data aggregation and analysis.
         /// </summary>
+        /// <param name="customPath">Optional custom file path for this operation</param>
         /// <returns>Tuple containing suggestion analytics: (total count, active count, category count, most popular category)</returns>
         /// <exception cref="DataServiceException">Thrown when suggestion data cannot be loaded</exception>
-        public async Task<(int total, int active, int byCategory, string mostPopularCategory)> GetSuggestionAnalyticsAsync()
+        public async Task<(int total, int active, int byCategory, string mostPopularCategory)> GetSuggestionAnalyticsAsync(string? customPath = null)
         {
-            var suggestions = await LoadSuggestionsAsync();
+            var suggestions = await LoadSuggestionsAsync(customPath);
             var total = suggestions.Count;
             var active = suggestions.Count(s => s.IsActive);
             var categoryCounts = suggestions.GroupBy(s => s.Category).ToList();

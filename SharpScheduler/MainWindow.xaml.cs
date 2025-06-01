@@ -52,6 +52,7 @@ namespace SharpScheduler
             InitializeComponent();
             DataContext = this;
             _dataService = new DataService();
+            // No custom file path passed here, as it's now passed per operation to SuggestionService
             _suggestionService = new SuggestionService(_dataService);
             _currentWeekStart = GetStartOfWeek(DateTime.Today);
             _allTasks = new ObservableCollection<LearningTask>();
@@ -639,29 +640,22 @@ namespace SharpScheduler
         /// Asynchronously refreshes suggested tasks based on current task history and intelligent recommendation algorithms.
         /// Demonstrates async/await patterns, exception handling, and conditional logic for suggestion generation.
         /// </summary>
+        /// <param name="currentFilePath">The path to load suggestions from for this refresh</param>
         /// <returns>Task representing the asynchronous refresh operation</returns>
-        private async Task RefreshSuggestionsAsync()
+        private async Task RefreshSuggestionsAsync(string? currentFilePath = null) // Changed parameter to optional
         {
             try
             {
-                if (AllSuggestions.Any())
-                {
-                    var suggestions = await _suggestionService.GetSuggestionsAsync(AllTasks.ToList());
-                    SuggestedTasks = new ObservableCollection<LearningTask>(suggestions);
-                }
+                // Get suggestions based on current task history
+                var suggestions = await _suggestionService.GetSuggestionsAsync(AllTasks.ToList());
+                SuggestedTasks = new ObservableCollection<LearningTask>(suggestions);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load suggestions: {ex.Message}", "Error",
+                MessageBox.Show($"Failed to load intelligent suggestions: {ex.Message}", "Error",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
-
-        /// <summary>
-        /// Asynchronously loads application data from storage using the data service layer.
-        /// Demonstrates async data loading, exception handling, and conditional logic for file-based vs default data.
-        /// </summary>
-        // In SharpScheduler/MainWindow.xaml.cs
 
         /// <summary>
         /// Asynchronously loads application data from storage using the data service layer.
@@ -686,11 +680,12 @@ namespace SharpScheduler
                 UpdateStatistics();
                 UpdateAllDayProperties();
 
-                // Load suggestions explicitly using the effective file path
-                AllSuggestions = new ObservableCollection<Suggestion>(await _suggestionService.LoadSuggestionsAsync(effectiveFilePath));
+                // Populate AllSuggestions directly from the loaded ApplicationData
+                AllSuggestions = new ObservableCollection<Suggestion>(data.Suggestions);
 
                 // Now that AllTasks and AllSuggestions are loaded, refresh suggested tasks
-                await RefreshSuggestionsAsync();
+                // Pass the effective file path to RefreshSuggestionsAsync
+                await RefreshSuggestionsAsync(effectiveFilePath);
             }
             catch (DataServiceException ex)
             {
@@ -711,7 +706,7 @@ namespace SharpScheduler
                 {
                     UserProfile = CurrentUser,
                     Tasks = AllTasks.ToList(),
-                    Suggestions = AllSuggestions.ToList()
+                    Suggestions = AllSuggestions.ToList() // Ensure AllSuggestions from UI is saved
                 };
                 await _dataService.SaveDataAsync(data, !string.IsNullOrEmpty(_currentFile) ? _currentFile : null);
             }
@@ -897,17 +892,11 @@ namespace SharpScheduler
                     Category = "Completed Tasks", // Default category for tasks sent to suggestions
                     Level = task.Level,
                     Priority = 3, // Medium priority as default
-                    Keywords = new List<string> { task.Level.ToString().ToLower() },
-                    Prerequisites = new List<string>(),
+                    Keywords = new List<string> { task.Level.ToString().ToLower() },                Prerequisites = new List<string>(),
                     EstimatedDuration = 2, // Default 2 hours
                     IsActive = true
-                };
-
-                // Add to suggestion service
-                await _suggestionService.AddSuggestionAsync(suggestion);
-
-                // Add to UI collection
-                AllSuggestions.Add(suggestion);
+                };                // Add to suggestion service
+                await _suggestionService.AddSuggestionAsync(suggestion, _currentFile);
 
                 // Ask user if they want to remove the task from their schedule
                 var result = MessageBox.Show(
@@ -920,6 +909,11 @@ namespace SharpScheduler
                 {
                     AllTasks.Remove(task);
                 }
+
+                // Reload data to ensure UI is consistent with the latest saved state
+                // This is important because HandleSendToSuggestions modifies data via _suggestionService.AddSuggestionAsync
+                // which then saves the ApplicationData via DataService.SaveDataAsync.
+                LoadData();
 
                 MessageBox.Show("Task successfully converted to suggestion!", "Success",
                     MessageBoxButton.OK, MessageBoxImage.Information);
@@ -945,6 +939,7 @@ namespace SharpScheduler
                 AllTasks.Clear();
                 CurrentUser = new User();
                 _currentFile = string.Empty;
+                AllSuggestions.Clear(); // ADDED: Clear suggestions on new
                 SaveData();
             }
         }
@@ -1054,8 +1049,6 @@ namespace SharpScheduler
             }
             // If no data exists, allow closing without prompting
         }
-
-
 
         private void About_Click(object sender, RoutedEventArgs e)
         {
@@ -1169,7 +1162,7 @@ namespace SharpScheduler
         /// </summary>
         private void RefreshSuggestions()
         {
-            _ = RefreshSuggestionsAsync(); // Fire and forget for synchronous callers
+            _ = RefreshSuggestionsAsync(_currentFile); // FIX: Pass _currentFile
         }
 
         /// <summary>
@@ -1180,7 +1173,7 @@ namespace SharpScheduler
         /// <param name="e">Event arguments containing routing information</param>
         private async void RefreshSuggestions_Click(object sender, RoutedEventArgs e)
         {
-            await RefreshSuggestionsAsync();
+            await RefreshSuggestionsAsync(_currentFile); // FIX: Pass _currentFile
         }
 
         private void AddSuggestedTask_Click(object sender, RoutedEventArgs e)
@@ -1214,7 +1207,8 @@ namespace SharpScheduler
 
                     AllTasks.Add(newTask);
 
-                    // Remove the suggestion from the SuggestedTasks list since it's now been converted to an active task
+                    // Note: This logic assumes adding a suggested task means the suggestion is "consumed"
+                    // and should be removed from the suggested tasks list.
                     SuggestedTasks.Remove(suggestedTask);
 
                     SaveData();
@@ -1226,9 +1220,8 @@ namespace SharpScheduler
         private async void SearchSuggestions_Click(object sender, RoutedEventArgs e)
         {
             try
-            {
-                // Always start by loading the full list of suggestions
-                var allSuggestions = await _suggestionService.LoadSuggestionsAsync();
+            {                // Always start by loading the full list of suggestions
+                var allSuggestions = await _suggestionService.LoadSuggestionsAsync(!string.IsNullOrEmpty(_currentFile) ? _currentFile : null);
                 var filteredSuggestions = new List<Suggestion>(allSuggestions);
 
                 // Apply filters in sequence
@@ -1268,13 +1261,11 @@ namespace SharpScheduler
         private async void AddNewSuggestion_Click(object sender, RoutedEventArgs e)
         {
             var existingCategories = AllSuggestions.Select(s => s.Category).Distinct();
-            var detailsWindow = new SuggestionDetailsWindow(null, existingCategories);
-
-            if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
+            var detailsWindow = new SuggestionDetailsWindow(null, existingCategories);            if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
             {
                 try
-                {
-                    await _suggestionService.AddSuggestionAsync(detailsWindow.ResultSuggestion);
+                {                    // Add the new suggestion
+                    await _suggestionService.AddSuggestionAsync(detailsWindow.ResultSuggestion, _currentFile);
                     // Reload data to get the updated suggestions
                     LoadData();
                     MessageBox.Show("Suggestion added successfully!", "Success",
@@ -1314,9 +1305,8 @@ namespace SharpScheduler
 
             if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
             {
-                try
-                {
-                    await _suggestionService.UpdateSuggestionAsync(detailsWindow.ResultSuggestion.Id, detailsWindow.ResultSuggestion);
+                try                {                    // Update the suggestion
+                    await _suggestionService.UpdateSuggestionAsync(detailsWindow.ResultSuggestion.Id, detailsWindow.ResultSuggestion, _currentFile);
                     // Reload data to get the updated suggestions
                     LoadData();
                     MessageBox.Show("Suggestion updated successfully!", "Success",
@@ -1362,6 +1352,8 @@ namespace SharpScheduler
                     AllTasks.Add(newTask);
 
                     // Remove the suggestion from both SuggestedTasks and AllSuggestions collections
+                    // This implies it's "consumed" or "converted" and should no longer be a suggestion.
+                    // The removal here from UI collections should be consistent with how the data is saved.
                     var suggestedTask = SuggestedTasks.FirstOrDefault(st =>
                         st.Title == suggestion.Title && st.Description == suggestion.Description);
                     if (suggestedTask != null)
@@ -1369,17 +1361,14 @@ namespace SharpScheduler
                         SuggestedTasks.Remove(suggestedTask);
                     }
 
-                    // Remove from the suggestion management list
-                    AllSuggestions.Remove(suggestion);
+                    AllSuggestions.Remove(suggestion); // Remove from the suggestion management list in UI
 
-                    SaveData();
+                    SaveData(); // Save the updated AllTasks and AllSuggestions
                     MessageBox.Show("Task added to calendar successfully!", "Success",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
         }
-
-
 
         private async void DeleteSuggestion_Click(object sender, RoutedEventArgs e)
         {
@@ -1408,17 +1397,19 @@ namespace SharpScheduler
             if (result == MessageBoxResult.Yes)
             {
                 try
-                {
-                    await _suggestionService.RemoveSuggestionAsync(suggestionToDelete.Id);
+                {                    // Remove the suggestion
+                    await _suggestionService.RemoveSuggestionAsync(suggestionToDelete.Id, _currentFile);
 
                     // Remove from UI immediately and update statistics
+                    // This is now consistent with the service's save operation.
                     AllSuggestions.Remove(suggestionToDelete);
                     if (SelectedSuggestionItem?.Id == suggestionToDelete.Id)
                     {
                         SelectedSuggestionItem = null;
                     }
 
-                    // Also save the current data to ensure consistency
+                    // SaveData() is still useful here to ensure the entire ApplicationData is consistent,
+                    // even though the SuggestionService itself saves its part.
                     SaveData();
 
                     MessageBox.Show("Suggestion deleted successfully!", "Success",
@@ -1465,8 +1456,6 @@ namespace SharpScheduler
             }
         }
 
-
-
         /// <summary>
         /// Handles the "Analyze with Modern C#" button click to showcase comprehensive modern C# features.
         /// Demonstrates advanced C# capabilities including tuples, pattern matching, async/await, LINQ,
@@ -1483,9 +1472,8 @@ namespace SharpScheduler
                 Mouse.OverrideCursor = Cursors.Wait;
 
                 // Get enhanced analytics using tuples and async patterns
-                var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
-                var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();
-                var analytics = await _suggestionService.GetSuggestionAnalyticsAsync();
+                var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();                var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();                // Get suggestion analytics
+                var analytics = await _suggestionService.GetSuggestionAnalyticsAsync(_currentFile);
 
                 // Pattern matching for dynamic status messages
                 var goalStatusEmoji = goalAchieved switch
