@@ -1483,7 +1483,7 @@ namespace SharpScheduler
                 // Get enhanced analytics using tuples and async patterns
                 var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
                 var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();
-                
+
                 // Get suggestion analytics
                 var suggestionAnalytics = await _suggestionService.GetSuggestionAnalyticsAsync(_currentFile);
 
@@ -1541,7 +1541,7 @@ namespace SharpScheduler
                         suggestionAnalytics.active,                       // Active
                         suggestionAnalytics.byCategory.ToString(),        // ByCategory (convert int to string)
                         suggestionAnalytics.mostPopularCategory,          // MostPopularCategory
-                        suggestionAnalytics.active > 0 ? 
+                        suggestionAnalytics.active > 0 ?
                             (suggestionAnalytics.active / (double)suggestionAnalytics.total) * 100 : 0  // ConversionRate
                     )
                 );
