@@ -865,13 +865,20 @@ namespace SharpScheduler
                     if (detailsWindow.IsDeleted)
                     {
                         AllTasks.Remove(task);
+                        SaveData();
+                        UpdateAllDayProperties();
                     }
                     else if (detailsWindow.SentToSuggestions)
                     {
                         await HandleSendToSuggestions(task);
+                        // HandleSendToSuggestions handles its own SaveData() and UpdateAllDayProperties()
                     }
-                    SaveData();
-                    UpdateAllDayProperties();
+                    else
+                    {
+                        // If just edited (no deletion or suggestion conversion), save and update
+                        SaveData();
+                        UpdateAllDayProperties();
+                    }
                 }
             }
         }
@@ -895,7 +902,9 @@ namespace SharpScheduler
                     Prerequisites = task.Prerequisites,
                     EstimatedDuration = task.EstimatedDuration,
                     IsActive = true
-                };// Add to suggestion service
+                };
+
+                // Add to suggestion service
                 await _suggestionService.AddSuggestionAsync(suggestion, _currentFile);
 
                 // Ask user if they want to remove the task from their schedule
@@ -907,13 +916,30 @@ namespace SharpScheduler
 
                 if (result == MessageBoxResult.Yes)
                 {
+                    // Remove from AllTasks collection - this will trigger real-time UI updates
                     AllTasks.Remove(task);
-                }
 
-                // Reload data to ensure UI is consistent with the latest saved state
-                // This is important because HandleSendToSuggestions modifies data via _suggestionService.AddSuggestionAsync
-                // which then saves the ApplicationData via DataService.SaveDataAsync.
-                LoadData();
+                    // Save data to persist the changes
+                    SaveData();
+
+                    // Update UI properties for real-time display updates
+                    UpdateAllDayProperties();
+                }
+                else
+                {
+                    // Still need to update the suggestions collection in the UI
+                    try
+                    {
+                        var updatedSuggestions = await _suggestionService.LoadSuggestionsAsync(_currentFile);
+                        AllSuggestions = new ObservableCollection<Suggestion>(updatedSuggestions);
+                        UpdateSuggestionStatistics();
+                    }
+                    catch (Exception ex)
+                    {
+                        // If loading suggestions fails, just log it - don't break the main flow
+                        System.Diagnostics.Debug.WriteLine($"Failed to refresh suggestions UI: {ex.Message}");
+                    }
+                }
 
                 MessageBox.Show("Task successfully converted to suggestion!", "Success",
                     MessageBoxButton.OK, MessageBoxImage.Information);
@@ -1459,8 +1485,7 @@ namespace SharpScheduler
                 if (result == MessageBoxResult.Yes)
                 {
                     await HandleSendToSuggestions(SelectedTask);
-                    SaveData();
-                    UpdateAllDayProperties();
+                    // No need for SaveData() and UpdateAllDayProperties() here since HandleSendToSuggestions handles them
                 }
             }
         }
