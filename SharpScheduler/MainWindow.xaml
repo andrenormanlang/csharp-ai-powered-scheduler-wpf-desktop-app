@@ -13,6 +13,7 @@
     Height="700"
     WindowStartupLocation="CenterScreen"
     Closing="Window_Closing"
+    KeyDown="MainWindow_KeyDown"
     mc:Ignorable="d">
     <Window.Resources>
         <converters:NullToBoolConverter x:Key="NullToBoolConverter" />
@@ -96,6 +97,16 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem Click="Exit_Click" Header="E_xit" />
+            </MenuItem>
+            <MenuItem Header="_View">
+                <MenuItem Click="AnalyzeWithModernFeatures_Click" Header="_Analytics" InputGestureText="Ctrl+A">
+                    <MenuItem.Icon>
+                        <TextBlock FontSize="16" Text="📊" />
+                    </MenuItem.Icon>
+                    <MenuItem.ToolTip>
+                        <TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Comprehensive analysis of learning progress featuring modern C# language capabilities: tuples, pattern matching, async/await, LINQ, raw strings, records, and more!" />
+                    </MenuItem.ToolTip>
+                </MenuItem>
             </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Click="About_Click" Header="_About" />
@@ -300,79 +311,96 @@
                                 FontWeight="Bold"
                                 Text="{Binding SundayHeader, StringFormat='Sunday {0}'}" />
 
-                            <!--  Day Content Panels  -->                            <ListBox
+                            <!--  Day Content Panels  -->
+                            <ScrollViewer 
                                 Grid.Row="1"
                                 Grid.Column="0"
-                                Margin="2"                                ItemsSource="{Binding MondayTasks}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
-                                            <StackPanel>
-                                                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
-                                                <TextBlock FontSize="10" Text="{Binding Level}" />
-                                                <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
-                                                    <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
-                                                </Border>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>                            <ListBox
+                                Margin="2"
+                                VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled">
+                                <ListBox ItemsSource="{Binding MondayTasks}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
+                                                <StackPanel>
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                    <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
+                                                    <TextBlock FontSize="10" Text="{Binding Level}" />
+                                                    <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
+                                                        <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </ScrollViewer>                            <ScrollViewer 
                                 Grid.Row="1"
                                 Grid.Column="1"
-                                Margin="2"                                ItemsSource="{Binding TuesdayTasks}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
-                                            <StackPanel>
-                                                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
-                                                <TextBlock FontSize="10" Text="{Binding Level}" />
-                                                <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
-                                                    <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
-                                                </Border>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>                            <ListBox
+                                Margin="2"
+                                VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled">
+                                <ListBox ItemsSource="{Binding TuesdayTasks}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
+                                                <StackPanel>
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                    <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
+                                                    <TextBlock FontSize="10" Text="{Binding Level}" />
+                                                    <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
+                                                        <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </ScrollViewer>                            <ScrollViewer 
                                 Grid.Row="1"
                                 Grid.Column="2"
-                                Margin="2"                                ItemsSource="{Binding WednesdayTasks}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
-                                            <StackPanel>
-                                                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
-                                                <TextBlock FontSize="10" Text="{Binding Level}" />
-                                                <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
-                                                    <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
-                                                </Border>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>                            <ListBox
+                                Margin="2"
+                                VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled">
+                                <ListBox ItemsSource="{Binding WednesdayTasks}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
+                                                <StackPanel>
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                    <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
+                                                    <TextBlock FontSize="10" Text="{Binding Level}" />
+                                                    <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
+                                                        <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </ScrollViewer>                            <ScrollViewer 
                                 Grid.Row="1"
                                 Grid.Column="3"
-                                Margin="2"                                ItemsSource="{Binding ThursdayTasks}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
-                                            <StackPanel>
-                                                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-                                                <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
-                                                <TextBlock FontSize="10" Text="{Binding Level}" />
-                                                <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
-                                                    <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
-                                                </Border>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>                            <ListBox
+                                Margin="2"
+                                VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled">
+                                <ListBox ItemsSource="{Binding ThursdayTasks}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border MouseLeftButtonUp="TaskItem_Click" Style="{StaticResource TaskItemStyle}">
+                                                <StackPanel>
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                    <TextBlock FontSize="9" Text="{Binding PriorityDisplay}" Foreground="#6c757d" />
+                                                    <TextBlock FontSize="10" Text="{Binding Level}" />
+                                                    <Border Style="{StaticResource CheckBoxContainerStyle}" PreviewMouseDown="CheckBoxContainer_PreviewMouseDown">
+                                                        <CheckBox Content="Completed" IsChecked="{Binding IsCompleted}" IsEnabled="{Binding CanBeCompleted}" Checked="CheckBox_Checked" Unchecked="CheckBox_Unchecked" Style="{StaticResource TaskCheckBoxStyle}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </ScrollViewer>                            <ListBox
                                 Grid.Row="1"
                                 Grid.Column="4"
                                 Margin="2"                                ItemsSource="{Binding FridayTasks}">
@@ -803,15 +831,7 @@
                                 VerticalAlignment="Center"
                                 FontSize="16"
                                 FontWeight="SemiBold"
-                                Text="Statistics" />                            <Button
-                                Margin="15,0,0,0"
-                                Padding="10,5"
-                                Background="#17a2b8"
-                                BorderThickness="0"
-                                Click="AnalyzeWithModernFeatures_Click"
-                                Content="🔍 Analyze with Modern C#"
-                                Foreground="White"
-                                ToolTip="Comprehensive demonstration of C# 12 features: tuples, pattern matching, async/await, LINQ, raw strings, records, and more!" />
+                                Text="Statistics" />
                         </StackPanel>
                         <WrapPanel>
                             <Border

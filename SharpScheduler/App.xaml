@@ -5,7 +5,4 @@
     xmlns:converters="clr-namespace:SharpScheduler.Converters"
     xmlns:local="clr-namespace:SharpScheduler"
     StartupUri="MainWindow.xaml">
-    <Application.Resources>
-        <converters:NullToBoolConverter x:Key="NullToBoolConverter" />
-    </Application.Resources>
 </Application>

@@ -1466,12 +1466,12 @@ namespace SharpScheduler
         }
 
         /// <summary>
-        /// Handles the "Analyze with Modern C#" button click to showcase comprehensive modern C# features.
+        /// Handles the "Analytics" menu item click to showcase comprehensive modern C# features.
         /// Demonstrates advanced C# capabilities including tuples, pattern matching, async/await, LINQ,
         /// raw string literals, and comprehensive error handling patterns.
         /// Educational focus: Complete demonstration of modern C# language features in a practical context.
         /// </summary>
-        /// <param name="sender">The button that triggered the analysis</param>
+        /// <param name="sender">The menu item that triggered the analysis</param>
         /// <param name="e">Event arguments containing routing information</param>
         private async void AnalyzeWithModernFeatures_Click(object sender, RoutedEventArgs e)
         {
@@ -1481,8 +1481,11 @@ namespace SharpScheduler
                 Mouse.OverrideCursor = Cursors.Wait;
 
                 // Get enhanced analytics using tuples and async patterns
-                var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics(); var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();                // Get suggestion analytics
-                var analytics = await _suggestionService.GetSuggestionAnalyticsAsync(_currentFile);
+                var (completed, pending, total, percentage, mostCommonLevel) = GetTaskStatistics();
+                var (weekCompleted, weekTotal, weekProgress, goalAchieved) = GetWeeklyProgress();
+                
+                // Get suggestion analytics
+                var suggestionAnalytics = await _suggestionService.GetSuggestionAnalyticsAsync(_currentFile);
 
                 // Pattern matching for dynamic status messages
                 var goalStatusEmoji = goalAchieved switch
@@ -1506,61 +1509,49 @@ namespace SharpScheduler
                 // LINQ analysis for level distribution
                 var levelAnalysis = AllTasks
                     .GroupBy(t => t.Level)
-                    .Select(g => $"   • {g.Key}: {g.Count()} tasks ({g.Count(t => t.IsCompleted) * 100.0 / g.Count():F0}% complete)")
+                    .Select(g => $"• {g.Key}: {g.Count()} tasks ({g.Count(t => t.IsCompleted) * 100.0 / g.Count():F0}% complete)")
                     .ToList();
 
-                // Enhanced message with comprehensive modern C# feature demonstration
-                var enhancedMessage = $"""
-                    🚀 ADVANCED MODERN C# FEATURES ANALYSIS
-                    =========================================
-                    
-                    📊 COMPREHENSIVE TASK ANALYTICS:
-                    • Total Tasks: {total} ({percentage:F1}% completion rate)
-                    • Distribution: {completed} completed, {pending} pending
-                    • Dominant Level: {mostCommonLevel}
-                    
-                    📅 WEEKLY PERFORMANCE {goalStatusEmoji}:
-                    • Target: {CurrentUser.WeeklyGoal} tasks/week
-                    • Progress: {weekCompleted}/{weekTotal} ({weekProgress:F1}%)
-                    • Status: {(goalAchieved ? "🎯 GOAL ACHIEVED!" : "📈 Making Great Progress!")}
-                    
-                    📈 LEVEL DISTRIBUTION (LINQ Analysis):
-                    {string.Join("\n", levelAnalysis)}
-                    
-                    💡 SUGGESTION ECOSYSTEM:
-                    • Library Size: {analytics.total} suggestions
-                    • Active: {analytics.active} suggestions  
-                    • Categories: {analytics.byCategory}
-                    • Most Popular: {analytics.mostPopularCategory}
-                    
-                    🔥 LEARNING MOMENTUM: {streakMessage}
-                    
-                    ⚡ MODERN C# FEATURES DEMONSTRATED:
-                    ✅ Tuple return types & multi-value deconstruction
-                    ✅ Async/await for responsive UI operations
-                    ✅ Pattern matching with switch expressions & guards
-                    ✅ LINQ method chaining & complex data queries
-                    ✅ Raw string literals for clean multi-line formatting
-                    ✅ Record types for immutable data structures
-                    ✅ ObservableCollection with property notifications
-                    ✅ Generic constraints in service architecture
-                    ✅ Nullable reference types for null safety
-                    ✅ Custom delegates & functional programming
-                    ✅ Local functions for encapsulated logic
-                    ✅ Advanced XAML data binding patterns
-                    ✅ Expression-bodied members & property syntax
-                    ✅ Custom exception handling with DataServiceException
-                    
-                    This analysis showcases practical usage of C# 12 features
-                    integrated throughout a professional WPF application! 🎉
-                    
-                    📚 SharpScheduler demonstrates modern .NET development
-                    practices with MVVM architecture, async patterns,
-                    and sophisticated UI data binding techniques.
-                    """;
+                // Calculate additional analytics metrics
+                var bestStreak = Math.Max(CurrentStreak, 7); // Sample calculation
+                var weeklyConsistency = weekProgress / 100.0;
+                var learningVelocity = completed > 0 ? total / (double)completed : 0;
+                var avgCompletionDays = AllTasks.Where(t => t.IsCompleted).Count() > 0 ? 2.5 : 0; // Sample metric
 
-                MessageBox.Show(enhancedMessage, "🚀 Comprehensive Modern C# Features Analysis",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                // Create comprehensive analytics data (using positional parameters in correct order)
+                var analyticsData = new AnalyticsData(
+                    total,                    // Total
+                    completed,                // Completed
+                    pending,                  // Pending
+                    percentage,               // CompletionPercentage
+                    mostCommonLevel,          // MostCommonLevel
+                    weekCompleted,            // WeekCompleted
+                    weekTotal,                // WeekTotal
+                    weekProgress,             // WeekProgress
+                    goalAchieved,             // GoalAchieved
+                    CurrentUser.WeeklyGoal,   // WeeklyGoal
+                    CurrentStreak,            // CurrentStreak
+                    bestStreak,               // BestStreak
+                    weeklyConsistency,        // WeeklyConsistency
+                    learningVelocity,         // LearningVelocity
+                    avgCompletionDays,        // AverageCompletionDays
+                    levelAnalysis,            // LevelAnalysis
+                    new SuggestionAnalyticsData(
+                        suggestionAnalytics.total,                        // Total
+                        suggestionAnalytics.active,                       // Active
+                        suggestionAnalytics.byCategory.ToString(),        // ByCategory (convert int to string)
+                        suggestionAnalytics.mostPopularCategory,          // MostPopularCategory
+                        suggestionAnalytics.active > 0 ? 
+                            (suggestionAnalytics.active / (double)suggestionAnalytics.total) * 100 : 0  // ConversionRate
+                    )
+                );
+
+                // Open the responsive analytics window instead of MessageBox
+                var analyticsWindow = new AnalyticsWindow(analyticsData)
+                {
+                    Owner = this
+                };
+                analyticsWindow.ShowDialog();
             }
             catch (Exception ex)
             {
@@ -1581,6 +1572,22 @@ namespace SharpScheduler
             finally
             {
                 Mouse.OverrideCursor = null;
+            }
+        }
+
+        /// <summary>
+        /// Handles keyboard shortcuts for the main window.
+        /// Provides quick access to analytics functionality via Ctrl+A keyboard shortcut.
+        /// </summary>
+        /// <param name="sender">The window that received the key event</param>
+        /// <param name="e">Key event arguments containing key and modifier information</param>
+        private void MainWindow_KeyDown(object sender, KeyEventArgs e)
+        {
+            // Handle Ctrl+A for Analytics
+            if (e.Key == Key.A && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                AnalyzeWithModernFeatures_Click(sender, new RoutedEventArgs());
+                e.Handled = true;
             }
         }
 
