@@ -21,9 +21,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Content Include="bin\CSharpIII_Schedule.json" />
-    <None Include="bin\CSharpIII_ScheduleSummary.md" />
-    <None Include="bin\ReadMe-CSharpIII.md" />
     <Compile Update="**/*.xaml.cs">
       <DependentUpon>%(Filename)</DependentUpon>
       <SubType>Code</SubType>
@@ -32,6 +29,10 @@
 
   <ItemGroup>
     <PackageReference Include="System.Text.Json" Version="9.0.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="bin\" />
   </ItemGroup>
 
 </Project>
