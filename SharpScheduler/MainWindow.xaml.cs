@@ -873,6 +873,17 @@ namespace SharpScheduler
                         await HandleSendToSuggestions(task);
                         // HandleSendToSuggestions handles its own SaveData() and UpdateAllDayProperties()
                     }
+                    else if (detailsWindow.IsDuplicated && detailsWindow.DuplicatedTask != null)
+                    {
+                        // Add the duplicated task to the collection
+                        AllTasks.Add(detailsWindow.DuplicatedTask);
+                        SaveData();
+                        UpdateAllDayProperties();
+
+                        // Show success message
+                        MessageBox.Show($"Task '{detailsWindow.DuplicatedTask.Title}' has been created successfully!",
+                            "Task Duplicated", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
                     else
                     {
                         // If just edited (no deletion or suggestion conversion), save and update
@@ -1118,24 +1129,49 @@ namespace SharpScheduler
             var task = new LearningTask("New Task", "", DateTime.Today, TopicLevel.Intermediate);
             var detailsWindow = new TaskDetailsWindow(task);
 
-            if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
+            if (detailsWindow.ShowDialog() == true)
             {
-                // Additional validation: Ensure the task date is not in the past
-                if (task.ScheduledDate.Date < DateTime.Today)
+                if (!detailsWindow.IsDeleted)
                 {
-                    MessageBox.Show(
-                        $"Cannot add task with past date.\n\n" +
-                        $"Selected Date: {task.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
-                        $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
-                        $"Please reschedule the task for today or a future date.",
-                        "Past Date Not Allowed",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
-                    return;
+                    // Additional validation: Ensure the task date is not in the past
+                    if (task.ScheduledDate.Date < DateTime.Today)
+                    {
+                        MessageBox.Show(
+                            $"Cannot add task with past date.\n\n" +
+                            $"Selected Date: {task.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
+                            $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
+                            $"Please reschedule the task for today or a future date.",
+                            "Past Date Not Allowed",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Warning);
+                        return;
+                    }
+
+                    AllTasks.Add(task);
+                    SaveData();
                 }
 
-                AllTasks.Add(task);
-                SaveData();
+                if (detailsWindow.IsDuplicated && detailsWindow.DuplicatedTask != null)
+                {
+                    // Validate duplicated task date as well
+                    if (detailsWindow.DuplicatedTask.ScheduledDate.Date < DateTime.Today)
+                    {
+                        MessageBox.Show(
+                            $"Cannot add duplicated task with past date.\n\n" +
+                            $"Selected Date: {detailsWindow.DuplicatedTask.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
+                            $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
+                            $"Please reschedule the task for today or a future date.",
+                            "Past Date Not Allowed",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Warning);
+                        return;
+                    }
+
+                    AllTasks.Add(detailsWindow.DuplicatedTask);
+                    SaveData();
+                    MessageBox.Show($"Task '{detailsWindow.DuplicatedTask.Title}' has been created successfully!",
+                        "Task Duplicated", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
             }
         }
 
@@ -1290,15 +1326,20 @@ namespace SharpScheduler
         private async void AddNewSuggestion_Click(object sender, RoutedEventArgs e)
         {
             var existingCategories = AllSuggestions.Select(s => s.Category).Distinct();
-            var detailsWindow = new SuggestionDetailsWindow(null, existingCategories); if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
+            var detailsWindow = new SuggestionDetailsWindow(null, existingCategories);
+
+            if (detailsWindow.ShowDialog() == true)
             {
                 try
-                {                    // Add the new suggestion
-                    await _suggestionService.AddSuggestionAsync(detailsWindow.ResultSuggestion, _currentFile);
-                    // Reload data to get the updated suggestions
-                    LoadData();
-                    MessageBox.Show("Suggestion added successfully!", "Success",
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                {
+                    if (detailsWindow.ResultSuggestion != null)
+                    {
+                        // Add the new suggestion
+                        await _suggestionService.AddSuggestionAsync(detailsWindow.ResultSuggestion, _currentFile);
+                        LoadData();
+                        MessageBox.Show("Suggestion added successfully!", "Success",
+                            MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -1332,15 +1373,18 @@ namespace SharpScheduler
             var existingCategories = AllSuggestions.Select(s => s.Category).Distinct();
             var detailsWindow = new SuggestionDetailsWindow(suggestionToEdit, existingCategories);
 
-            if (detailsWindow.ShowDialog() == true && detailsWindow.ResultSuggestion != null)
+            if (detailsWindow.ShowDialog() == true)
             {
                 try
-                {                    // Update the suggestion
-                    await _suggestionService.UpdateSuggestionAsync(detailsWindow.ResultSuggestion.Id, detailsWindow.ResultSuggestion, _currentFile);
-                    // Reload data to get the updated suggestions
-                    LoadData();
-                    MessageBox.Show("Suggestion updated successfully!", "Success",
-                        MessageBoxButton.OK, MessageBoxImage.Information);
+                {
+                    if (detailsWindow.ResultSuggestion != null)
+                    {
+                        // Update the suggestion
+                        await _suggestionService.UpdateSuggestionAsync(detailsWindow.ResultSuggestion.Id, detailsWindow.ResultSuggestion, _currentFile);
+                        LoadData();
+                        MessageBox.Show("Suggestion updated successfully!", "Success",
+                            MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -1368,23 +1412,48 @@ namespace SharpScheduler
                 );
 
                 var detailsWindow = new TaskDetailsWindow(newTask, isFromSuggestion: true);
-                if (detailsWindow.ShowDialog() == true && !detailsWindow.IsDeleted)
+                if (detailsWindow.ShowDialog() == true)
                 {
-                    // Additional validation: Ensure the task date is not in the past
-                    if (newTask.ScheduledDate.Date < DateTime.Today)
+                    if (!detailsWindow.IsDeleted)
                     {
-                        MessageBox.Show(
-                            $"Cannot add suggestion to calendar with past date.\n\n" +
-                            $"Selected Date: {newTask.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
-                            $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
-                            $"Please reschedule the task for today or a future date.",
-                            "Past Date Not Allowed",
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Warning);
-                        return;
+                        // Additional validation: Ensure the task date is not in the past
+                        if (newTask.ScheduledDate.Date < DateTime.Today)
+                        {
+                            MessageBox.Show(
+                                $"Cannot add suggestion to calendar with past date.\n\n" +
+                                $"Selected Date: {newTask.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
+                                $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
+                                $"Please reschedule the task for today or a future date.",
+                                "Past Date Not Allowed",
+                                MessageBoxButton.OK,
+                                MessageBoxImage.Warning);
+                            return;
+                        }
+
+                        AllTasks.Add(newTask);
                     }
 
-                    AllTasks.Add(newTask);
+                    if (detailsWindow.IsDuplicated && detailsWindow.DuplicatedTask != null)
+                    {
+                        // Validate duplicated task date as well
+                        if (detailsWindow.DuplicatedTask.ScheduledDate.Date < DateTime.Today)
+                        {
+                            MessageBox.Show(
+                                $"Cannot add duplicated task with past date.\n\n" +
+                                $"Selected Date: {detailsWindow.DuplicatedTask.ScheduledDate:dddd, MMMM dd, yyyy}\n" +
+                                $"Today's Date: {DateTime.Today:dddd, MMMM dd, yyyy}\n\n" +
+                                $"Please reschedule the task for today or a future date.",
+                                "Past Date Not Allowed",
+                                MessageBoxButton.OK,
+                                MessageBoxImage.Warning);
+                            return;
+                        }
+
+                        AllTasks.Add(detailsWindow.DuplicatedTask);
+                        SaveData();
+                        MessageBox.Show($"Task '{detailsWindow.DuplicatedTask.Title}' has been created successfully!",
+                            "Task Duplicated", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
 
                     // Remove the suggestion from both SuggestedTasks and AllSuggestions collections
                     // This implies it's "consumed" or "converted" and should no longer be a suggestion.

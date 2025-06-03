@@ -28,6 +28,16 @@ namespace SharpScheduler.Views
         public bool SentToSuggestions { get; private set; }
 
         /// <summary>
+        /// Indicates whether the user chose to duplicate the task.
+        /// </summary>
+        public bool IsDuplicated { get; private set; }
+
+        /// <summary>
+        /// The duplicated task if the user chose to duplicate.
+        /// </summary>
+        public LearningTask? DuplicatedTask { get; private set; }
+
+        /// <summary>
         /// Indicates whether this task was created from a suggestion.
         /// Used to hide irrelevant UI controls for suggestion-derived tasks.
         /// </summary>
@@ -110,6 +120,40 @@ namespace SharpScheduler.Views
                 SentToSuggestions = true;
                 DialogResult = true;
                 Close();
+            }
+        }
+
+        /// <summary>
+        /// Handles the Duplicate button click event.
+        /// Creates a copy of the current task with a modified title and tomorrow's date.
+        /// </summary>
+        private void DuplicateButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // Create a duplicate task with new ID and modified properties
+                DuplicatedTask = new LearningTask
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Title = Task.Title + " (Copy)",
+                    Description = Task.Description,
+                    ScheduledDate = Task.ScheduledDate.AddDays(1), // Schedule for next day
+                    Level = Task.Level,
+                    Priority = Task.Priority,
+                    Keywords = Task.Keywords?.ToList() ?? new List<string>(),
+                    Prerequisites = Task.Prerequisites?.ToList() ?? new List<string>(),
+                    EstimatedDuration = Task.EstimatedDuration,
+                    IsCompleted = false // New task should not be completed
+                };
+
+                IsDuplicated = true;
+                DialogResult = true;
+                Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error creating duplicate task: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

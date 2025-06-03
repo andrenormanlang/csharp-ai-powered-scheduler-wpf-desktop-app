@@ -117,6 +117,10 @@
                     Click="SendToSuggestionsButton_Click" 
                     Margin="0,0,10,0" Padding="15,5" Background="#2196F3" Foreground="White"
                     ToolTip="Convert this task to a suggestion for future planning"/>
+            <Button x:Name="DuplicateButton" Content="📋 Duplicate" 
+                    Click="DuplicateButton_Click" 
+                    Margin="0,0,10,0" Padding="15,5" Background="#FF9800" Foreground="White"
+                    ToolTip="Create a copy of this task"/>
             <Button Content="Delete" Click="DeleteButton_Click" 
                     Margin="0,0,10,0" Padding="15,5" Background="#ff4d4d" Foreground="White"/>
             <Button Content="Cancel" Click="CancelButton_Click" 
