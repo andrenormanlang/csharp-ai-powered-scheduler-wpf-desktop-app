@@ -921,6 +921,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
@@ -972,10 +973,60 @@
                             Content="➕ Add New" />
                     </Grid>
 
+                    <!--  AI Suggestions Section  -->
+                    <Border
+                        Grid.Row="2"
+                        Margin="0,10,0,20"
+                        Padding="15"
+                        Background="#e8f4fd"
+                        BorderBrush="#b3d9ff"
+                        BorderThickness="1"
+                        CornerRadius="5">
+                        <StackPanel>
+                            <StackPanel Margin="0,0,0,10" Orientation="Horizontal">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="16"
+                                    FontWeight="SemiBold"
+                                    Text="🤖 AI-Powered Learning Suggestions" />
+                                <TextBlock
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    FontStyle="Italic"
+                                    Foreground="#6c757d"
+                                    Text="Powered by Google Gemini AI" />
+                            </StackPanel>
+                            <TextBlock
+                                Margin="0,0,0,15"
+                                FontSize="13"
+                                Foreground="#495057"
+                                Text="Generate personalized learning suggestions based on your current tasks and progress using advanced AI."
+                                TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button
+                                    x:Name="GenerateAISuggestionsButton"
+                                    Padding="15,8"
+                                    Background="#007bff"
+                                    Click="GenerateAISuggestions_Click"
+                                    Content="✨ Generate AI Suggestions"
+                                    FontWeight="SemiBold" />
+                                <TextBlock
+                                    x:Name="AISuggestionsStatusText"
+                                    Margin="15,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="#6c757d"
+                                    Text=""
+                                    Visibility="Collapsed" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
                     <!--  Suggestions Management List  -->
                     <ListBox
                         x:Name="AllSuggestionsListBox"
-                        Grid.Row="2"
+                        Grid.Row="3"
                         ItemsSource="{Binding AllSuggestions}"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                         SelectedItem="{Binding SelectedSuggestionItem}">
@@ -1104,7 +1155,7 @@
 
                     <!--  Statistics and Actions  -->
                     <StackPanel
-                        Grid.Row="3"
+                        Grid.Row="4"
                         Margin="0,20,0,0"
                         Orientation="Horizontal">
                         <TextBlock VerticalAlignment="Center" Text="{Binding AllSuggestions.Count, StringFormat='Total: {0} suggestions'}" />

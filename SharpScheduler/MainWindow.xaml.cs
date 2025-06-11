@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -1524,6 +1525,105 @@ namespace SharpScheduler
                     MessageBox.Show($"Failed to delete suggestion: {ex.Message}", "Error",
                         MessageBoxButton.OK, MessageBoxImage.Error);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Handles the Generate AI Suggestions button click event.
+        /// Generates personalized learning suggestions using Google Gemini AI based on current tasks and progress.
+        /// Demonstrates async event handling, AI service integration, and user feedback patterns.
+        /// </summary>
+        /// <param name="sender">The button that triggered the event</param>
+        /// <param name="e">Event arguments containing routing information</param>
+        private async void GenerateAISuggestions_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // Check if API key is configured
+                if (!ApiKeyManager.HasApiKey())
+                {
+                    var setupWindow = new ApiKeySetupWindow();
+                    setupWindow.Owner = this;
+
+                    if (setupWindow.ShowDialog() != true)
+                    {
+                        // User cancelled API key setup
+                        return;
+                    }
+                }
+
+                // Update UI to show loading state
+                GenerateAISuggestionsButton.IsEnabled = false;
+                GenerateAISuggestionsButton.Content = "🔄 Generating...";
+                AISuggestionsStatusText.Text = "AI is analyzing your learning progress...";
+                AISuggestionsStatusText.Visibility = Visibility.Visible;
+
+                // Generate AI suggestions based on current tasks
+                var aiSuggestions = await _suggestionService.GenerateAISuggestionsAsync(AllTasks.ToList());
+
+                if (aiSuggestions != null && aiSuggestions.Any())
+                {
+                    var addedCount = 0;
+                    foreach (var suggestion in aiSuggestions)
+                    {
+                        // Check for duplicates to avoid adding similar suggestions
+                        var existing = AllSuggestions.FirstOrDefault(s =>
+                            string.Equals(s.Title.Trim(), suggestion.Title.Trim(), StringComparison.OrdinalIgnoreCase));
+
+                        if (existing == null)
+                        {
+                            var newSuggestion = await _suggestionService.AddSuggestionAsync(suggestion, _currentFile);
+                            AllSuggestions.Add(newSuggestion);
+                            addedCount++;
+                        }
+                    }
+
+                    // Update UI with success message
+                    AISuggestionsStatusText.Text = $"✅ Generated {addedCount} new AI suggestions!";
+                    AISuggestionsStatusText.Foreground = System.Windows.Media.Brushes.Green;
+                    UpdateSuggestionStatistics();
+
+                    if (addedCount > 0)
+                    {
+                        MessageBox.Show($"Successfully generated {addedCount} new AI-powered learning suggestions!",
+                            "AI Suggestions Generated", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                    else
+                    {
+                        MessageBox.Show("No new suggestions added - similar topics already exist in your library.",
+                            "AI Analysis Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                else
+                {
+                    AISuggestionsStatusText.Text = "⚠️ No new suggestions generated.";
+                    AISuggestionsStatusText.Foreground = System.Windows.Media.Brushes.Orange;
+                    MessageBox.Show("No AI suggestions could be generated at this time.",
+                        "No Suggestions", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                AISuggestionsStatusText.Text = "❌ Failed to generate AI suggestions.";
+                AISuggestionsStatusText.Foreground = System.Windows.Media.Brushes.Red;
+                MessageBox.Show($"Error generating AI suggestions: {ex.Message}",
+                    "AI Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                // Reset button state
+                GenerateAISuggestionsButton.IsEnabled = true;
+                GenerateAISuggestionsButton.Content = "✨ Generate AI Suggestions";
+
+                // Auto-hide status message after 10 seconds
+                _ = Task.Delay(10000).ContinueWith(_ =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        AISuggestionsStatusText.Visibility = Visibility.Collapsed;
+                        AISuggestionsStatusText.Text = "";
+                    });
+                });
             }
         }
 

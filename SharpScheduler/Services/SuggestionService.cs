@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using SharpScheduler.Models;
 
@@ -9,10 +10,12 @@ namespace SharpScheduler.Services
      /// Manages learning topic suggestions and provides intelligent recommendation features.
      /// Integrated with DataService for persistent storage of user suggestions.
      /// </summary>
-    public class SuggestionService
+    public class SuggestionService : IDisposable
     {
         private readonly DataService _dataService;
         private readonly string? _customFilePath;
+        private object? _geminiService; // Non-readonly to allow reassignment for fallback
+        private bool _hasAttemptedFallbackModel = false;
 
         /// <summary>                                               
         /// Initializes a new instance of the SuggestionService.                                               
@@ -23,6 +26,52 @@ namespace SharpScheduler.Services
         {
             _dataService = dataService;
             _customFilePath = customFilePath;
+            InitializeGeminiService(true); // Try to use preview model first
+        }
+
+        /// <summary>
+        /// Creates a GeminiService instance using reflection with the specified model preference.
+        /// This allows for dynamic creation and fallback mechanisms.
+        /// </summary>
+        /// <param name="usePreviewModel">Whether to use the preview model (true) or stable model (false)</param>
+        /// <returns>True if the service was successfully created, false otherwise</returns>
+        private bool InitializeGeminiService(bool usePreviewModel)
+        {
+            try
+            {
+                // Try to create GeminiService using reflection to avoid compile-time dependency
+                var geminiServiceType = typeof(SuggestionService).Assembly.GetType("SharpScheduler.Services.GeminiService");
+                if (geminiServiceType != null)
+                {
+                    // Get constructor that takes a boolean parameter
+                    var constructor = geminiServiceType.GetConstructor(new[] { typeof(bool) });
+                    if (constructor != null)
+                    {
+                        // Create a new instance using the boolean constructor
+                        _geminiService = constructor.Invoke(new object[] { usePreviewModel });
+                        System.Diagnostics.Debug.WriteLine($"GeminiService successfully instantiated via reflection with usePreviewModel={usePreviewModel}");
+                        return true;
+                    }
+                    else
+                    {
+                        // Fallback to parameterless constructor if available
+                        _geminiService = Activator.CreateInstance(geminiServiceType);
+                        System.Diagnostics.Debug.WriteLine("GeminiService successfully instantiated via reflection with default constructor");
+                        return true;
+                    }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("GeminiService type not found in assembly");
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to instantiate GeminiService: {ex.Message}");
+                _geminiService = null; // Gracefully handle if GeminiService can't be instantiated
+                return false;
+            }
         }
 
         /// <summary>      
@@ -31,13 +80,11 @@ namespace SharpScheduler.Services
         /// </summary>      
         /// <returns>List of user suggestions</returns>  
         /// <exception cref="DataServiceException">Thrown when suggestion loading fails</exception>
-        public async Task<List<Suggestion>> LoadSuggestionsAsync(string? customPath = null) 
+        public async Task<List<Suggestion>> LoadSuggestionsAsync(string? customPath = null)
         {
             try
             {
                 var appData = await _dataService.LoadDataAsync(customPath);
-
-                
                 return appData.Suggestions;
             }
             catch (Exception ex)
@@ -252,6 +299,205 @@ namespace SharpScheduler.Services
         }
 
         #endregion
-               
+
+        /// <summary>
+        /// Checks if the GeminiService API key is configured and available
+        /// </summary>
+        /// <returns>True if the API key is available and valid</returns>
+        public bool IsGeminiApiKeyConfigured()
+        {
+            if (_geminiService == null)
+                return false;
+
+            try
+            {
+                var geminiType = _geminiService.GetType();
+                var isApiKeyAvailableMethod = geminiType.GetMethod("IsApiKeyAvailable");
+
+                if (isApiKeyAvailableMethod != null)
+                {
+                    return (bool)isApiKeyAvailableMethod.Invoke(_geminiService, null)!;
+                }
+                
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Gets the name of the Gemini model currently being used
+        /// </summary>
+        /// <returns>The model name or "Unknown" if not available</returns>
+        public string GetGeminiModelName()
+        {
+            if (_geminiService == null)
+                return "Not Available";
+
+            try
+            {
+                var geminiType = _geminiService.GetType();
+                var modelNameProperty = geminiType.GetProperty("ModelName");
+
+                if (modelNameProperty != null)
+                {
+                    return (string)modelNameProperty.GetValue(_geminiService)!;
+                }
+                
+                return "Unknown";
+            }
+            catch
+            {
+                return "Error";
+            }
+        }
+
+        /// <summary>
+        /// Attempts to switch to a fallback Gemini model if available
+        /// </summary>
+        /// <returns>True if successfully switched to a fallback model</returns>
+        private bool TryWithFallbackModel()
+        {
+            if (_hasAttemptedFallbackModel || _geminiService == null)
+                return false;
+
+            try
+            {
+                // First try using the TryFallbackModel method if available
+                var geminiType = _geminiService.GetType();
+                var tryFallbackMethod = geminiType.GetMethod("TryFallbackModel");
+
+                if (tryFallbackMethod != null)
+                {
+                    var canFallback = (bool)tryFallbackMethod.Invoke(_geminiService, null)!;
+                    if (canFallback)
+                    {
+                        // If service reports it can fallback internally, that's great
+                        _hasAttemptedFallbackModel = true;
+                        return true;
+                    }
+                }
+
+                // Otherwise, try to create a new instance with stable model
+                bool success = InitializeGeminiService(false);
+                if (success)
+                {
+                    _hasAttemptedFallbackModel = true;
+                    return true;
+                }
+
+                return false;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error while trying to switch to fallback model: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Generates AI-powered learning suggestions using Google Gemini API.
+        /// Creates personalized suggestions based on user's current tasks and learning progress.
+        /// Demonstrates integration of AI services with existing business logic.
+        /// </summary>
+        /// <param name="currentTasks">User's current learning tasks for context</param>
+        /// <param name="customPath">Optional custom file path for data operations</param>
+        /// <returns>List of 3 AI-generated suggestions</returns>
+        /// <exception cref="InvalidOperationException">Thrown when AI generation fails</exception>
+        public async Task<List<Suggestion>> GenerateAISuggestionsAsync(List<LearningTask> currentTasks, string? customPath = null)
+        {
+            try
+            {
+                // Check if GeminiService is available
+                if (_geminiService == null)
+                {
+                    System.Diagnostics.Debug.WriteLine("GeminiService is null - AI functionality not available");
+                    throw new InvalidOperationException("AI suggestion generation is not available. The Gemini API service could not be initialized.");
+                }
+
+                // Additional check: verify API key is available
+                if (!IsGeminiApiKeyConfigured())
+                {
+                    System.Diagnostics.Debug.WriteLine("API key is not properly configured");
+                    throw new InvalidOperationException("Gemini API key is not configured or is invalid. Please configure a valid Google API key with access to the Gemini API.");
+                }
+
+                // Load existing suggestions to avoid duplicates
+                var existingSuggestions = await LoadSuggestionsAsync(customPath);
+
+                // Log the model we're using
+                System.Diagnostics.Debug.WriteLine($"Using Gemini model: {GetGeminiModelName()}");
+
+                // Generate AI suggestions using Gemini via reflection
+                var generateMethod = _geminiService.GetType().GetMethod("GenerateAISuggestionsAsync");
+
+                if (generateMethod == null)
+                {
+                    System.Diagnostics.Debug.WriteLine("GenerateAISuggestionsAsync method not found on GeminiService");
+                    throw new InvalidOperationException("The Gemini service appears to be incompatible. Method not found.");
+                }
+
+                try
+                {
+                    // Try to generate suggestions
+                    var task = (Task<List<Suggestion>>)generateMethod.Invoke(_geminiService, new object[] { currentTasks, existingSuggestions })!;
+                    var aiSuggestions = await task;
+
+                    // Add generated suggestions to the data store
+                    var addedSuggestions = new List<Suggestion>();
+                    foreach (var suggestion in aiSuggestions)
+                    {
+                        var addedSuggestion = await AddSuggestionAsync(suggestion, customPath);
+                        addedSuggestions.Add(addedSuggestion);
+                    }
+
+                    return addedSuggestions;
+                }
+                catch (Exception ex) when (!_hasAttemptedFallbackModel)
+                {
+                    // If we haven't tried fallback yet and got an error, try using the stable model
+                    System.Diagnostics.Debug.WriteLine($"Error with primary model: {ex.Message}. Trying fallback model...");
+                    
+                    if (TryWithFallbackModel())
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Successfully switched to fallback model: {GetGeminiModelName()}");
+                        // Recursively call this method now that we've switched models
+                        return await GenerateAISuggestionsAsync(currentTasks, customPath);
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine("Couldn't switch to fallback model");
+                        throw new InvalidOperationException(
+                            "Failed to generate AI suggestions with current model, and fallback model is not available. " +
+                            "Please verify your API key has access to Gemini models.", ex);
+                    }
+                }
+            }
+            catch (TargetInvocationException ex) when (ex.InnerException != null)
+            {
+                // Unwrap the inner exception from reflection calls
+                System.Diagnostics.Debug.WriteLine($"Inner exception: {ex.InnerException.Message}");
+                throw new InvalidOperationException($"Failed to generate AI suggestions: {ex.InnerException.Message}", ex.InnerException);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"GenerateAISuggestionsAsync failed: {ex.Message}");
+                throw new InvalidOperationException($"Failed to generate AI suggestions: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Disposes of resources used by the SuggestionService.
+        /// Ensures proper cleanup of the GeminiService and its HTTP client.
+        /// </summary>
+        public void Dispose()
+        {
+            if (_geminiService is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+        }
     }
 }
