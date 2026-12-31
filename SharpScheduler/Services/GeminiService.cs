@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
+using System.Linq;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -20,23 +21,21 @@ namespace SharpScheduler.Services
         private readonly HttpClient _httpClient;
         private readonly string _apiEndpoint;
         private readonly JsonSerializerOptions _jsonOptions;
-        private readonly bool _usePreviewModel;
 
-        // API model names
-        private const string PREVIEW_MODEL = "gemini-2.0-flash";
-        private const string STABLE_MODEL = "gemini-2.0-flash";
-        private const string API_BASE_URL = "https://generativelanguage.googleapis.com/v1/models/";
+        // API model names. Current models: https://ai.google.dev/gemini-api/docs/models
+        private const string PRIMARY_MODEL = "gemini-3.8-flash";
+        private const string FALLBACK_MODEL = "gemini-3.5-flash-lite";
+        private const string API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
 
         /// <summary>
         /// Initializes a new instance of the GeminiService.
         /// Sets up the HttpClient with appropriate headers and configuration.
         /// </summary>
-        /// <param name="usePreviewModel">Whether to use the preview model (default) or fallback to stable</param>
-        public GeminiService(bool usePreviewModel = true)
+        /// <param name="useFallbackModel">Whether to use the lighter fallback model instead of the primary one</param>
+        public GeminiService(bool useFallbackModel = false)
         {
-            _usePreviewModel = usePreviewModel;
-            string modelName = usePreviewModel ? PREVIEW_MODEL : STABLE_MODEL;
-            _apiEndpoint = $"{API_BASE_URL}{modelName}:generateContent";
+            ModelName = useFallbackModel ? FALLBACK_MODEL : PRIMARY_MODEL;
+            _apiEndpoint = $"{API_BASE_URL}{ModelName}:generateContent";
 
             _httpClient = new HttpClient
             {
@@ -53,14 +52,14 @@ namespace SharpScheduler.Services
                 DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
             };
 
-            System.Diagnostics.Debug.WriteLine($"GeminiService initialized with model: {modelName}");
+            System.Diagnostics.Debug.WriteLine($"GeminiService initialized with model: {ModelName}");
             System.Diagnostics.Debug.WriteLine($"API Endpoint: {_apiEndpoint}");
         }
 
         /// <summary>
         /// Gets the name of the Gemini model being used.
         /// </summary>
-        public string ModelName => _usePreviewModel ? PREVIEW_MODEL : STABLE_MODEL;
+        public string ModelName { get; }
 
         /// <summary>
         /// Checks if a Gemini API key is available in the secure storage.
@@ -77,20 +76,6 @@ namespace SharpScheduler.Services
                 System.Diagnostics.Debug.WriteLine($"Error checking API key availability: {ex.Message}");
                 return false;
             }
-        }
-
-        /// <summary>
-        /// Attempts to switch to a fallback model if the current model fails.
-        /// </summary>
-        /// <returns>True if switched to a fallback model, false if already using the fallback</returns>
-        public bool TryFallbackModel()
-        {
-            if (_usePreviewModel)
-            {
-                // Create a new instance with the stable model
-                return true;
-            }
-            return false;
         }
 
         /// <summary>
@@ -111,7 +96,6 @@ namespace SharpScheduler.Services
             try
             {
                 string apiKey = ApiKeyManager.GetApiKey();
-                string fullEndpoint = $"{_apiEndpoint}?key={apiKey}";
 
                 // Prepare the request content for the Gemini API
                 var requestContent = new GeminiRequest
@@ -132,10 +116,9 @@ namespace SharpScheduler.Services
                     },
                     GenerationConfig = new GeminiGenerationConfig
                     {
-                        Temperature = 0.7f,
-                        TopK = 40,
-                        TopP = 0.95f,
-                        MaxOutputTokens = 1024
+                        // The model's thinking counts towards this limit
+                        MaxOutputTokens = 8192,
+                        ResponseMimeType = "application/json"
                     }
                 };
 
@@ -150,7 +133,9 @@ namespace SharpScheduler.Services
                 System.Diagnostics.Debug.WriteLine($"Using model: {ModelName}");
 
                 // Make the API request
-                var response = await _httpClient.PostAsync(fullEndpoint, httpContent);
+                using var request = new HttpRequestMessage(HttpMethod.Post, _apiEndpoint) { Content = httpContent };
+                request.Headers.Add("x-goog-api-key", apiKey);
+                using var response = await _httpClient.SendAsync(request);
                 
                 // Log the response status and headers for debugging
                 System.Diagnostics.Debug.WriteLine($"Gemini API response status: {(int)response.StatusCode} {response.StatusCode}");
@@ -188,7 +173,8 @@ namespace SharpScheduler.Services
                 }
 
                 // Extract the suggestions from the AI response
-                string aiResponse = responseContent.Candidates[0]?.Content?.Parts?[0]?.Text;
+                string aiResponse = string.Concat(
+                    (responseContent.Candidates[0]?.Content?.Parts ?? Array.Empty<GeminiPart>()).Select(part => part.Text));
                 if (string.IsNullOrEmpty(aiResponse))
                 {
                     throw new InvalidOperationException("AI response was empty or in an unexpected format.");
@@ -436,17 +422,11 @@ namespace SharpScheduler.Services
 
         private class GeminiGenerationConfig
         {
-            [JsonPropertyName("temperature")]
-            public float Temperature { get; set; }
-
-            [JsonPropertyName("topK")]
-            public int TopK { get; set; }
-
-            [JsonPropertyName("topP")]
-            public float TopP { get; set; }
-
             [JsonPropertyName("maxOutputTokens")]
             public int MaxOutputTokens { get; set; }
+
+            [JsonPropertyName("responseMimeType")]
+            public string ResponseMimeType { get; set; }
         }
 
         private class GeminiResponse

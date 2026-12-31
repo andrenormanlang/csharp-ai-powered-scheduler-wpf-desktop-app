@@ -130,8 +130,8 @@ namespace SharpScheduler.Services
             if (string.IsNullOrWhiteSpace(apiKey))
                 return false;
                 
-            // Google API keys typically start with "AIza" and are 39 characters long
-            return apiKey.StartsWith("AIza") && apiKey.Length == 39;
+            // Google has more than one kind of key, so only catch obvious mistakes such as pasted text
+            return apiKey.Length >= 30 && apiKey.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
         }
     }
 }

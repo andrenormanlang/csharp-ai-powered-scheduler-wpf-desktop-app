@@ -69,7 +69,9 @@ namespace SharpScheduler.Views
         {
             try
             {
-                string apiKey = ApiKeyPasswordBox.Password;                // Validate API key format
+                string apiKey = ApiKeyPasswordBox.Password.Trim();
+
+                // Validate API key format
                 if (!ApiKeyManager.IsValidApiKeyFormat(apiKey))
                 {
                     ShowError("Please enter a valid Google Gemini API key.");

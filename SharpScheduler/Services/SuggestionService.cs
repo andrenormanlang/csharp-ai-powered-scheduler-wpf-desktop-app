@@ -26,16 +26,16 @@ namespace SharpScheduler.Services
         {
             _dataService = dataService;
             _customFilePath = customFilePath;
-            InitializeGeminiService(true); // Try to use preview model first
+            InitializeGeminiService(useFallbackModel: false);
         }
 
         /// <summary>
         /// Creates a GeminiService instance using reflection with the specified model preference.
         /// This allows for dynamic creation and fallback mechanisms.
         /// </summary>
-        /// <param name="usePreviewModel">Whether to use the preview model (true) or stable model (false)</param>
+        /// <param name="useFallbackModel">Whether to use the lighter fallback model instead of the primary one</param>
         /// <returns>True if the service was successfully created, false otherwise</returns>
-        private bool InitializeGeminiService(bool usePreviewModel)
+        private bool InitializeGeminiService(bool useFallbackModel)
         {
             try
             {
@@ -48,8 +48,8 @@ namespace SharpScheduler.Services
                     if (constructor != null)
                     {
                         // Create a new instance using the boolean constructor
-                        _geminiService = constructor.Invoke(new object[] { usePreviewModel });
-                        System.Diagnostics.Debug.WriteLine($"GeminiService successfully instantiated via reflection with usePreviewModel={usePreviewModel}");
+                        _geminiService = constructor.Invoke(new object[] { useFallbackModel });
+                        System.Diagnostics.Debug.WriteLine($"GeminiService successfully instantiated via reflection with useFallbackModel={useFallbackModel}");
                         return true;
                     }
                     else
@@ -365,25 +365,11 @@ namespace SharpScheduler.Services
 
             try
             {
-                // First try using the TryFallbackModel method if available
-                var geminiType = _geminiService.GetType();
-                var tryFallbackMethod = geminiType.GetMethod("TryFallbackModel");
-
-                if (tryFallbackMethod != null)
-                {
-                    var canFallback = (bool)tryFallbackMethod.Invoke(_geminiService, null)!;
-                    if (canFallback)
-                    {
-                        // If service reports it can fallback internally, that's great
-                        _hasAttemptedFallbackModel = true;
-                        return true;
-                    }
-                }
-
-                // Otherwise, try to create a new instance with stable model
-                bool success = InitializeGeminiService(false);
+                var primaryService = _geminiService as IDisposable;
+                bool success = InitializeGeminiService(useFallbackModel: true);
                 if (success)
                 {
+                    primaryService?.Dispose();
                     _hasAttemptedFallbackModel = true;
                     return true;
                 }
