@@ -125,6 +125,7 @@ SharpScheduler/
 - **Category Organization**: Topics grouped by area (Fundamentals, Advanced, WPF, etc.)
 - **Conversion Flow**: Easy conversion between tasks and suggestions
 - **Search & Filter**: Find relevant topics quickly
+- **AI Suggestions**: Personal suggestions from Google Gemini, with your own key from [Google AI Studio](https://aistudio.google.com/apikey)
 
 ### Real-Time Updates
 

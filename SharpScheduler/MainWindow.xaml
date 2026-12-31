@@ -1011,6 +1011,13 @@
                                     Click="GenerateAISuggestions_Click"
                                     Content="✨ Generate AI Suggestions"
                                     FontWeight="SemiBold" />
+                                <Button
+                                    x:Name="ChangeApiKeyButton"
+                                    Margin="10,0,0,0"
+                                    Padding="15,8"
+                                    Background="#6c757d"
+                                    Click="ChangeApiKey_Click"
+                                    Content="🔑 Change API key" />
                                 <TextBlock
                                     x:Name="AISuggestionsStatusText"
                                     Margin="15,0,0,0"

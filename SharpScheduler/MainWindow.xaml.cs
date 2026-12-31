@@ -1529,6 +1529,14 @@ namespace SharpScheduler
         }
 
         /// <summary>
+        /// Opens the window for entering an API key, which replaces any saved key.
+        /// </summary>
+        /// <returns>True if a key was saved</returns>
+        private bool ShowApiKeySetup() => new ApiKeySetupWindow { Owner = this }.ShowDialog() == true;
+
+        private void ChangeApiKey_Click(object sender, RoutedEventArgs e) => ShowApiKeySetup();
+
+        /// <summary>
         /// Handles the Generate AI Suggestions button click event.
         /// Generates personalized learning suggestions using Google Gemini AI based on current tasks and progress.
         /// Demonstrates async event handling, AI service integration, and user feedback patterns.
@@ -1540,16 +1548,10 @@ namespace SharpScheduler
             try
             {
                 // Check if API key is configured
-                if (!ApiKeyManager.HasApiKey())
+                if (!ApiKeyManager.HasApiKey() && !ShowApiKeySetup())
                 {
-                    var setupWindow = new ApiKeySetupWindow();
-                    setupWindow.Owner = this;
-
-                    if (setupWindow.ShowDialog() != true)
-                    {
-                        // User cancelled API key setup
-                        return;
-                    }
+                    // User cancelled API key setup
+                    return;
                 }
 
                 // Update UI to show loading state
